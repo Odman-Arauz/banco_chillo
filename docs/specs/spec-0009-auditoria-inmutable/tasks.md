@@ -31,12 +31,13 @@ Lista de tareas derivada de `plan.md`. Marca cada casilla al completarla.
 
 ## Fase 3: Infrastructure
 
-- [ ] T-30 Configuración EF Core y mapeo a `auditoria_bc.bitacora_operaciones` (columnas `jsonb`)
-- [ ] T-31 Migración con particionamiento mensual por `FechaTimestamp` e índices
-- [ ] T-32 Rol de base de datos solo con `INSERT`/`SELECT` y trigger que bloquee `UPDATE`/`DELETE`
-- [ ] T-33 Consumidor RabbitMQ (cola durable, `ack` manual, reintentos y dead-letter)
-- [ ] T-34 Deduplicación por ID de evento
-- [ ] T-35 Serialización del cálculo del hash (control de concurrencia)
+- [ ] T-30 Configuración EF Core en .NET y mapeo a `auditoria_bc.bitacora_operaciones` (`id`, `evento_id`, `tipo_operacion`, `usuario_id`, `servicio_origen`, `datos_antes`, `datos_despues`, `ip_origen`, `fecha_timestamp`, `hash_anterior`, `hash_integridad`)
+- [x] T-31 Script SQL idempotente `database/schema/06-auditoria/01-auditoria-schema.sql` con índices (`idx_bitacora_operaciones_fecha`, `idx_bitacora_operaciones_usuario`, `idx_bitacora_operaciones_tipo`) y trigger append-only (hoy sin particionar)
+- [ ] T-32 Particionamiento mensual por `fecha_timestamp` (tarea planificada para **semana 8**; hoy la tabla va sin particionar)
+- [ ] T-33 Rol de base de datos solo con `INSERT`/`SELECT` (el trigger `trg_bitacora_operaciones_inmutable` que bloquea `UPDATE`/`DELETE` ya está creado en el script SQL)
+- [ ] T-34 Consumidor RabbitMQ (cola durable, `ack` manual, reintentos y dead-letter)
+- [ ] T-35 Deduplicación por `evento_id`
+- [ ] T-36 Serialización del cálculo del hash (control de concurrencia)
 
 ## Fase 4: Api
 

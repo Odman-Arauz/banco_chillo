@@ -22,7 +22,7 @@ Plan técnico de implementación del servicio `src/services/auditoria/`. Este do
                           BancoChillo.Auditoria.Api (GET /api/v1/auditoria/consultas)
 ```
 
-El servicio sigue la misma estructura en capas que el resto del proyecto: Domain, Application, Infrastructure y Api.
+El servicio se implementa en **.NET** (`src/services/auditoria/`) y sigue la misma estructura en capas que el resto del proyecto: Domain, Application, Infrastructure y Api.
 
 ## 2. Capas
 
@@ -39,12 +39,25 @@ El servicio sigue la misma estructura en capas que el resto del proyecto: Domain
 - Interfaces: `IRegistroAuditoriaRepository` (solo `Agregar` y consultas; sin actualizar ni borrar).
 
 ### 2.3 `BancoChillo.Auditoria.Infrastructure`
-- Configuración EF Core para PostgreSQL: esquema `auditoria_bc`, tabla `bitacora_operaciones`.
-- Columnas JSON como `jsonb`.
-- Particionamiento por rango de fecha (mensual) sobre `FechaTimestamp`; la clave primaria incluye la columna de partición.
-- Índices por `FechaTimestamp`, `UsuarioId` y `TipoOperacion`.
+- Configuración EF Core (en .NET) mapeada al esquema real definido en `database/schema/06-auditoria/01-auditoria-schema.sql`: esquema `auditoria_bc`, tabla `bitacora_operaciones` (sin particionar en esta fase; el particionamiento mensual queda diferido a la semana 8).
+- Columnas reales de `auditoria_bc.bitacora_operaciones`:
+  - `id BIGSERIAL PRIMARY KEY`
+  - `evento_id UUID UNIQUE NOT NULL` (idempotencia ante reentregas de RabbitMQ)
+  - `tipo_operacion VARCHAR(30) NOT NULL CHECK (tipo_operacion IN ('APERTURA_CAJA', 'DEPOSITO', 'RETIRO', 'TRANSFERENCIA', 'LOGIN'))`
+  - `usuario_id UUID NOT NULL` (referencia lógica a `auth_bc.usuarios`)
+  - `servicio_origen VARCHAR(40) NOT NULL`
+  - `datos_antes JSONB`
+  - `datos_despues JSONB`
+  - `ip_origen VARCHAR(45)`
+  - `fecha_timestamp TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP`
+  - `hash_anterior CHAR(64)`
+  - `hash_integridad CHAR(64) NOT NULL`
+- Índices reales:
+  - `idx_bitacora_operaciones_fecha` sobre `(fecha_timestamp)`
+  - `idx_bitacora_operaciones_usuario` sobre `(usuario_id)`
+  - `idx_bitacora_operaciones_tipo` sobre `(tipo_operacion)`
 - Consumidor RabbitMQ con cola durable y confirmación manual (`ack` solo tras persistir).
-- Restricciones de base de datos: el rol del servicio con permisos solo de `INSERT` y `SELECT`, y un trigger que rechace `UPDATE`/`DELETE`.
+- Restricciones de base de datos: trigger `trg_bitacora_operaciones_inmutable` (`auditoria_bc.impedir_modificacion()`) que rechace `UPDATE` y `DELETE`, más permisos mínimos del rol del servicio (`INSERT` y `SELECT`).
 
 ### 2.4 `BancoChillo.Auditoria.Api`
 - Controlador con un único `GET /api/v1/auditoria/consultas`.
@@ -69,7 +82,7 @@ El servicio sigue la misma estructura en capas que el resto del proyecto: Domain
 | Hash | SHA-256 con serialización canónica | Reproducible y verificable. |
 | Duplicados | Deduplicación por ID de evento | RabbitMQ garantiza entrega "al menos una vez". |
 | Fallos | Cola dead-letter tras reintentos | No se pierden eventos ni se bloquea la cola. |
-| Particionamiento | Mensual por fecha | Consultas rápidas y mantenimiento sencillo. |
+| Particionamiento | Sin particionar en semana 5; particionamiento mensual diferido a semana 8 | Simplifica la entrega inicial de `auditoria_bc` manteniendo índices por fecha, usuario y tipo. |
 
 ## 5. Estrategia de pruebas
 

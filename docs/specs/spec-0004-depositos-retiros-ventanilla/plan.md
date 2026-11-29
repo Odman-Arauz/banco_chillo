@@ -38,11 +38,25 @@ Este plan es una guía para trabajo futuro. No certifica que las capas, contrato
 
 ### Infrastructure — `BancoChillo.Cajeros.Infrastructure` y adaptadores transaccionales
 
-- Persistir sesión y movimientos con restricciones que impidan duplicados de comprobante e idempotencia.
+- Persistir movimientos y límites sobre el esquema real definido en `database/schema/03-cajeros/03-operaciones-ventanilla.sql` (y semillas `-- ventanilla` en `database/seeds/01-catalogos-financieros.sql`):
+  - **`cajeros_bc.operaciones_ventanilla`** (tabla *append-only* protegida por el trigger `trg_operaciones_ventanilla_inmutables` mediante `cajeros_bc.impedir_modificacion_operaciones()` que rechaza `UPDATE` y `DELETE`):
+    - `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`
+    - `sesion_caja_id UUID NOT NULL REFERENCES cajeros_bc.sesiones_caja(id)`
+    - `tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('DEPOSITO', 'RETIRO'))`
+    - `numero_cuenta VARCHAR(20) NOT NULL` (referencia lógica a `cuentas_bc.cuentas`, sin FK entre esquemas por `ADR-0007`)
+    - `monto NUMERIC(14, 2) NOT NULL CHECK (monto > 0)`
+    - `clave_idempotencia UUID UNIQUE NOT NULL`
+    - `requiere_autorizacion BOOLEAN NOT NULL DEFAULT FALSE`
+    - `supervisor_id UUID NULL` (referencia lógica a `auth_bc.usuarios`; restricción `chk_operaciones_autorizacion_supervisor`: `CHECK (NOT requiere_autorizacion OR supervisor_id IS NOT NULL)`)
+    - `referencia VARCHAR(100)`
+    - `cajero_id UUID NOT NULL` (referencia lógica a `auth_bc.usuarios`)
+    - `creado_en TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP`
+    - Índices reales: `idx_operaciones_ventanilla_sesion_creado` sobre `(sesion_caja_id, creado_en)` e `idx_operaciones_ventanilla_cuenta_creado` sobre `(numero_cuenta, creado_en DESC)`.
+  - **`cajeros_bc.limites_operacion`**:
+    - `id SERIAL PRIMARY KEY`, `rol VARCHAR(50) NOT NULL` (referencia lógica a `auth_bc.roles(codigo)`), `tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('DEPOSITO', 'RETIRO'))`, `monto_maximo NUMERIC(14, 2) NOT NULL CHECK (monto_maximo > 0)`, `UNIQUE (rol, tipo)`.
 - Implementar adaptador de comunicación al servicio de Transacciones con timeout, correlación y tratamiento de errores definido.
 - Usar transacción local/outbox o el patrón de consistencia aprobado para publicar/confirmar movimiento.
 - Proteger credenciales de servicios mediante configuración segura, sin secretos en el repositorio.
-- Crear migración de base de datos versionada e idempotente, si la tecnología de persistencia existente lo requiere.
 - Incorporar consulta de estado o reconciliación de operaciones inciertas cuando aplique.
 
 ### API — `BancoChillo.Cajeros.Api`

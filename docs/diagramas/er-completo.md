@@ -92,6 +92,7 @@ erDiagram
         varchar correo
         varchar telefono
         date fecha_nacimiento
+        uuid usuario_id UK
         varchar estado
         timestamptz creado_en
         timestamptz actualizado_en
@@ -293,6 +294,7 @@ erDiagram
 | `cajeros_bc` | `operaciones_ventanilla.supervisor_id` | `auth_bc.usuarios(id)` | Registrar al supervisor que autoriza montos altos |
 | `cajeros_bc` | `operaciones_ventanilla.numero_cuenta` | `cuentas_bc.cuentas(numero)` | Vincular el depósito o retiro a la cuenta del socio |
 | `cajeros_bc` | `limites_operacion.rol` | `auth_bc.roles(codigo)` | Asociar topes operativos por código de rol |
+| `cuentas_bc` | `socios.usuario_id` | `auth_bc.usuarios(id)` | Comprobar que el socio consulta solo sus cuentas |
 | `cuentas_bc` | `movimientos.id_operacion_origen` | `cajeros_bc.operaciones_ventanilla(id)` / `transacciones_bc.transferencias(id)` | Trazar el origen del asiento contable |
 | `transacciones_bc` | `transferencias.cuenta_origen` | `cuentas_bc.cuentas(numero)` | Cuenta debitada en la transferencia |
 | `transacciones_bc` | `transferencias.cuenta_destino` | `cuentas_bc.cuentas(numero)` | Cuenta acreditada (transferencia interna) |

@@ -45,6 +45,7 @@ erDiagram
         varchar correo
         varchar telefono
         date fecha_nacimiento
+        uuid usuario_id UK "ref. lógica auth_bc.usuarios"
         varchar estado
         timestamptz creado_en
         timestamptz actualizado_en

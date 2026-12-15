@@ -1,4 +1,6 @@
 -- Datos completamente ficticios para pruebas locales del Issue #26.
+-- Cédulas de prueba: provincia ficticia 30 y dígito verificador módulo 10 (igual que las semillas de auth_bc).
+-- 3000000061 coincide con el usuario "Socio Demo" de 02-auth-usuarios-demo.sql.
 
 INSERT INTO cuentas_bc.tipos_cuenta (codigo, nombre, tasa_interes_anual)
 VALUES
@@ -11,11 +13,11 @@ INSERT INTO cuentas_bc.socios (
     id, identificacion, nombres, apellidos, correo, telefono, fecha_nacimiento, estado
 )
 VALUES
-    ('00000000-0000-0000-0000-000000000001', '3000000004001', 'Socio Demo Uno', 'Prueba Uno', 'socio.uno@bancochillo.test', '0000000001', DATE '1990-01-15', 'ACTIVO'),
-    ('00000000-0000-0000-0000-000000000002', '3000000012001', 'Socio Demo Dos', 'Prueba Dos', 'socio.dos@bancochillo.test', '0000000002', DATE '1988-04-22', 'ACTIVO'),
-    ('00000000-0000-0000-0000-000000000003', '3000000020001', 'Socio Demo Tres', 'Prueba Tres', 'socio.tres@bancochillo.test', '0000000003', DATE '1995-08-03', 'ACTIVO'),
-    ('00000000-0000-0000-0000-000000000004', '3000000038001', 'Socio Demo Cuatro', 'Prueba Cuatro', 'socio.cuatro@bancochillo.test', '0000000004', DATE '1985-11-30', 'ACTIVO'),
-    ('00000000-0000-0000-0000-000000000005', '3000000046001', 'Socio Demo Cinco', 'Prueba Cinco', 'socio.cinco@bancochillo.test', '0000000005', DATE '2000-06-12', 'ACTIVO')
+    ('00000000-0000-0000-0000-000000000001', '3000000061', 'Socio Demo Uno', 'Prueba Uno', 'socio.uno@bancochillo.test', '0000000001', DATE '1990-01-15', 'ACTIVO'),
+    ('00000000-0000-0000-0000-000000000002', '3000000087', 'Socio Demo Dos', 'Prueba Dos', 'socio.dos@bancochillo.test', '0000000002', DATE '1988-04-22', 'ACTIVO'),
+    ('00000000-0000-0000-0000-000000000003', '3000000095', 'Socio Demo Tres', 'Prueba Tres', 'socio.tres@bancochillo.test', '0000000003', DATE '1995-08-03', 'ACTIVO'),
+    ('00000000-0000-0000-0000-000000000004', '3000000103', 'Socio Demo Cuatro', 'Prueba Cuatro', 'socio.cuatro@bancochillo.test', '0000000004', DATE '1985-11-30', 'ACTIVO'),
+    ('00000000-0000-0000-0000-000000000005', '3000000111', 'Socio Demo Cinco', 'Prueba Cinco', 'socio.cinco@bancochillo.test', '0000000005', DATE '2000-06-12', 'ACTIVO')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO cuentas_bc.cuentas (

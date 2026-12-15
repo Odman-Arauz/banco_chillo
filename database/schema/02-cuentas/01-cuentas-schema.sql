@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS cuentas_bc.socios (
     correo VARCHAR(120) NOT NULL,
     telefono VARCHAR(20),
     fecha_nacimiento DATE NOT NULL,
+    usuario_id UUID UNIQUE, -- Referencia lógica a auth_bc.usuarios (NULL si el socio no tiene acceso web)
     estado VARCHAR(20) NOT NULL DEFAULT 'ACTIVO'
         CHECK (estado IN ('ACTIVO', 'INACTIVO')),
     creado_en TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,

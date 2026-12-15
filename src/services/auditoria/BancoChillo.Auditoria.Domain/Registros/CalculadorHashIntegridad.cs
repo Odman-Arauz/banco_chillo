@@ -160,7 +160,10 @@ public static class CalculadorHashIntegridad
         {
             case JsonValueKind.Object:
                 escritor.WriteStartObject();
-                foreach (var propiedad in elemento.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal))
+                foreach (var propiedad in elemento.EnumerateObject()
+                             .GroupBy(p => p.Name, StringComparer.Ordinal)
+                             .Select(g => g.Last()) // jsonb conserva solo la última propiedad repetida
+                             .OrderBy(p => p.Name, StringComparer.Ordinal))
                 {
                     escritor.WritePropertyName(propiedad.Name);
                     EscribirElementoCanonico(escritor, propiedad.Value);
@@ -177,6 +180,14 @@ public static class CalculadorHashIntegridad
                 escritor.WriteEndArray();
                 break;
 
+            // PostgreSQL (jsonb) devuelve "\u00F3" como "ó" y 1e2 como 100: se normalizan aquí
+            // para que el hash recalculado al leer de la base coincida con el original.
+            case JsonValueKind.String:
+                escritor.WriteStringValue(elemento.GetString());
+                break;
+            case JsonValueKind.Number when elemento.TryGetDecimal(out var numero):
+                escritor.WriteNumberValue(numero);
+                break;
             default:
                 escritor.WriteRawValue(elemento.GetRawText(), skipInputValidation: true);
                 break;

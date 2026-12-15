@@ -94,4 +94,16 @@ public sealed class CalculadorHashIntegridadTests
 
         ordenUno.HashIntegridad.Should().Be(ordenDos.HashIntegridad);
     }
+
+    [Theory]
+    [InlineData("""{"concepto":"Dep\u00F3sito"}""", """{"concepto": "Depósito"}""")]
+    [InlineData("""{"monto":1e2}""", """{"monto": 100}""")]
+    [InlineData("""{"a":1,"a":2}""", """{"a": 2}""")]
+    public void El_json_devuelto_por_jsonb_conserva_el_hash(string enviado, string devueltoPorPostgres)
+    {
+        RegistroAuditoria Crear(string json) => RegistroAuditoria.Crear(
+            EventoDemo, TipoOperacion.Deposito, UsuarioDemo, "cajeros", null, json, null, FechaDemoUtc, null);
+
+        Crear(enviado).HashIntegridad.Should().Be(Crear(devueltoPorPostgres).HashIntegridad);
+    }
 }

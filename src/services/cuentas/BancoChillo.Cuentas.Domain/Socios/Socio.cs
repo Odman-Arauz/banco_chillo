@@ -2,43 +2,43 @@ using BancoChillo.BuildingBlocks.Domain;
 
 namespace BancoChillo.Cuentas.Domain.Socios;
 
-public sealed class Socio : Entidad<int>
+public sealed class Socio : Entidad<Guid>
 {
     private Socio()
     {
     }
 
-    public Cedula Cedula { get; private set; } = null!;
+    public string Identificacion { get; private set; } = string.Empty;
     public string Nombres { get; private set; } = string.Empty;
     public string Apellidos { get; private set; } = string.Empty;
     public DateOnly FechaNacimiento { get; private set; }
-    public string? Email { get; private set; }
+    public string Correo { get; private set; } = string.Empty;
     public string? Telefono { get; private set; }
-    public string? Direccion { get; private set; }
     public string Estado { get; private set; } = EstadoSocio.Activo;
     public Guid? UsuarioId { get; private set; }
+    public DateTimeOffset CreadoEn { get; private set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset ActualizadoEn { get; private set; } = DateTimeOffset.UtcNow;
 
     public static Socio Crear(
-        string cedula,
+        string identificacion,
         string nombres,
         string apellidos,
         DateOnly fechaNacimiento,
-        string? email,
+        string correo,
         string? telefono,
-        string? direccion,
         Guid? usuarioId)
     {
         ValidarDatos(nombres, apellidos, fechaNacimiento);
 
         return new Socio
         {
-            Cedula = Cedula.Crear(cedula),
+            Id = Guid.NewGuid(),
+            Identificacion = Cedula.Validar(identificacion),
             Nombres = nombres.Trim(),
             Apellidos = apellidos.Trim(),
             FechaNacimiento = fechaNacimiento,
-            Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim(),
+            Correo = correo.Trim(),
             Telefono = string.IsNullOrWhiteSpace(telefono) ? null : telefono.Trim(),
-            Direccion = string.IsNullOrWhiteSpace(direccion) ? null : direccion.Trim(),
             Estado = EstadoSocio.Activo,
             UsuarioId = usuarioId,
         };
@@ -48,9 +48,8 @@ public sealed class Socio : Entidad<int>
         string nombres,
         string apellidos,
         DateOnly fechaNacimiento,
-        string? email,
-        string? telefono,
-        string? direccion)
+        string correo,
+        string? telefono)
     {
         if (Estado == EstadoSocio.Inactivo)
         {
@@ -61,9 +60,9 @@ public sealed class Socio : Entidad<int>
         Nombres = nombres.Trim();
         Apellidos = apellidos.Trim();
         FechaNacimiento = fechaNacimiento;
-        Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
+        Correo = correo.Trim();
         Telefono = string.IsNullOrWhiteSpace(telefono) ? null : telefono.Trim();
-        Direccion = string.IsNullOrWhiteSpace(direccion) ? null : direccion.Trim();
+        ActualizadoEn = DateTimeOffset.UtcNow;
     }
 
     public void Desactivar(bool tieneCuentasActivas)
@@ -79,18 +78,19 @@ public sealed class Socio : Entidad<int>
         }
 
         Estado = EstadoSocio.Inactivo;
+        ActualizadoEn = DateTimeOffset.UtcNow;
     }
 
     private static void ValidarDatos(string nombres, string apellidos, DateOnly fechaNacimiento)
     {
         if (string.IsNullOrWhiteSpace(nombres))
         {
-            throw new ArgumentException("Los nombres son obligatorios.", nameof(nombres));
+            throw new ExcepcionDominio("Los nombres son obligatorios.");
         }
 
         if (string.IsNullOrWhiteSpace(apellidos))
         {
-            throw new ArgumentException("Los apellidos son obligatorios.", nameof(apellidos));
+            throw new ExcepcionDominio("Los apellidos son obligatorios.");
         }
 
         var hoy = DateOnly.FromDateTime(DateTime.UtcNow);

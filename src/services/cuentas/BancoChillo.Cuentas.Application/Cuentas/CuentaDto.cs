@@ -3,18 +3,17 @@ using BancoChillo.Cuentas.Domain.Cuentas;
 namespace BancoChillo.Cuentas.Application.Cuentas;
 
 public sealed record CuentaDto(
-    int Id,
+    Guid Id,
     string Numero,
-    int SocioId,
+    Guid SocioId,
     string Tipo,
-    string Moneda,
     decimal SaldoDisponible,
     decimal SaldoContable,
-    bool Activa)
+    string Estado)
 {
     public static CuentaDto DesdeEntidad(Cuenta cuenta) =>
-        new(cuenta.Id, cuenta.Numero, cuenta.SocioId, cuenta.Tipo, cuenta.Moneda,
-            cuenta.SaldoDisponible, cuenta.SaldoContable, cuenta.Activa);
+        new(cuenta.Id, cuenta.Numero, cuenta.SocioId, cuenta.TipoCuenta.Codigo,
+            cuenta.SaldoDisponible, cuenta.SaldoContable, cuenta.Estado);
 }
 
 public sealed record SaldoDto(decimal SaldoDisponible, decimal SaldoContable);

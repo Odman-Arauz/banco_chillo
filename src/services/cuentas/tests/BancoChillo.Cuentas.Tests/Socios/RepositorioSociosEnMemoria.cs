@@ -8,14 +8,14 @@ public sealed class RepositorioSociosEnMemoria : ISocioRepositorio
     private readonly List<Socio> _socios = [];
     public int VecesGuardado { get; private set; }
 
-    public Task<Socio?> ObtenerPorIdAsync(int id, CancellationToken ct) =>
+    public Task<Socio?> ObtenerPorIdAsync(Guid id, CancellationToken ct) =>
         Task.FromResult(_socios.FirstOrDefault(x => x.Id == id));
 
     public Task<Socio?> ObtenerPorUsuarioIdAsync(Guid usuarioId, CancellationToken ct) =>
         Task.FromResult(_socios.FirstOrDefault(x => x.UsuarioId == usuarioId));
 
-    public Task<bool> ExisteCedulaAsync(string cedula, CancellationToken ct) =>
-        Task.FromResult(_socios.Any(x => x.Cedula.Valor == cedula));
+    public Task<bool> ExisteIdentificacionAsync(string identificacion, CancellationToken ct) =>
+        Task.FromResult(_socios.Any(x => x.Identificacion == identificacion));
 
     public Task<IReadOnlyList<Socio>> ListarAsync(
         string? busqueda,
@@ -27,7 +27,7 @@ public sealed class RepositorioSociosEnMemoria : ISocioRepositorio
         if (!string.IsNullOrWhiteSpace(busqueda))
         {
             consulta = consulta.Where(x =>
-                x.Cedula.Valor.Contains(busqueda) ||
+                x.Identificacion.Contains(busqueda) ||
                 x.Nombres.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
                 x.Apellidos.Contains(busqueda, StringComparison.OrdinalIgnoreCase));
         }
@@ -45,7 +45,7 @@ public sealed class RepositorioSociosEnMemoria : ISocioRepositorio
         if (!string.IsNullOrWhiteSpace(busqueda))
         {
             consulta = consulta.Where(x =>
-                x.Cedula.Valor.Contains(busqueda) ||
+                x.Identificacion.Contains(busqueda) ||
                 x.Nombres.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
                 x.Apellidos.Contains(busqueda, StringComparison.OrdinalIgnoreCase));
         }
@@ -55,15 +55,11 @@ public sealed class RepositorioSociosEnMemoria : ISocioRepositorio
 
     public void Agregar(Socio socio)
     {
-        typeof(Socio).GetProperty(nameof(Socio.Id))!
-            .SetValue(socio, _socios.Count + 1);
         _socios.Add(socio);
     }
 
     public void AgregarDirecto(Socio socio)
     {
-        typeof(Socio).GetProperty(nameof(Socio.Id))!
-            .SetValue(socio, _socios.Count + 1);
         _socios.Add(socio);
     }
 
@@ -78,12 +74,12 @@ public sealed class RepositorioCuentasEnMemoria : ICuentaRepositorio
 {
     public bool TieneCuentaActiva { get; set; }
 
-    public Task<IReadOnlyList<Cuenta>> ListarPorSocioAsync(int socioId, CancellationToken ct) =>
+    public Task<IReadOnlyList<Cuenta>> ListarPorSocioAsync(Guid socioId, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Cuenta>>([]);
 
     public Task<Cuenta?> ObtenerPorNumeroAsync(string numero, CancellationToken ct) =>
         Task.FromResult<Cuenta?>(null);
 
-    public Task<bool> TieneCuentasActivasAsync(int socioId, CancellationToken ct) =>
+    public Task<bool> TieneCuentasActivasAsync(Guid socioId, CancellationToken ct) =>
         Task.FromResult(TieneCuentaActiva);
 }

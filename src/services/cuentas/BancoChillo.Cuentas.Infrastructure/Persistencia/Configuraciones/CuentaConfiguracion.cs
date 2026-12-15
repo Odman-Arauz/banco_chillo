@@ -1,4 +1,5 @@
 using BancoChillo.Cuentas.Domain.Cuentas;
+using BancoChillo.Cuentas.Domain.Socios;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -10,13 +11,27 @@ public sealed class CuentaConfiguracion : IEntityTypeConfiguration<Cuenta>
     {
         builder.ToTable("cuentas");
         builder.HasKey(x => x.Id);
-        builder.Property(x => x.Id).UseIdentityByDefaultColumn();
         builder.Property(x => x.Numero).HasMaxLength(20).IsRequired();
         builder.HasIndex(x => x.Numero).IsUnique();
-        builder.Property(x => x.Tipo).HasMaxLength(30).IsRequired();
-        builder.Property(x => x.Moneda).HasMaxLength(3).IsRequired();
         builder.Property(x => x.SaldoDisponible).HasPrecision(14, 2).IsRequired();
         builder.Property(x => x.SaldoContable).HasPrecision(14, 2).IsRequired();
-        builder.Property(x => x.Activa).IsRequired();
+        builder.Property(x => x.Estado).HasMaxLength(20).IsRequired();
+        // Control de concurrencia optimista: dos operaciones simultáneas no pueden pisarse el saldo.
+        builder.Property(x => x.Version).IsConcurrencyToken();
+        builder.HasOne<Socio>().WithMany().HasForeignKey(x => x.SocioId);
+        builder.HasOne(x => x.TipoCuenta).WithMany().HasForeignKey(x => x.TipoCuentaId);
+    }
+}
+
+public sealed class TipoCuentaConfiguracion : IEntityTypeConfiguration<TipoCuenta>
+{
+    public void Configure(EntityTypeBuilder<TipoCuenta> builder)
+    {
+        builder.ToTable("tipos_cuenta");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Codigo).HasMaxLength(30).IsRequired();
+        builder.HasIndex(x => x.Codigo).IsUnique();
+        builder.Property(x => x.Nombre).HasMaxLength(80).IsRequired();
+        builder.Property(x => x.TasaInteresAnual).HasPrecision(7, 4).IsRequired();
     }
 }

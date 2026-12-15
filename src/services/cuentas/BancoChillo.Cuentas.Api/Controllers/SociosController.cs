@@ -1,4 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
 using BancoChillo.BuildingBlocks.Application;
 using BancoChillo.BuildingBlocks.Security;
 using BancoChillo.Cuentas.Application.Cuentas;
@@ -30,9 +29,9 @@ public sealed class SociosController(
         CancellationToken ct = default) =>
         Ok(await mediator.Send(new ListarSociosConsulta(busqueda, pagina, tamanio), ct));
 
-    [HttpGet("socios/{id:int}")]
+    [HttpGet("socios/{id:guid}")]
     [Authorize(Roles = RolesBancarios.Administracion + "," + RolesBancarios.Cajero)]
-    public async Task<ActionResult<SocioDto>> Obtener(int id, CancellationToken ct) =>
+    public async Task<ActionResult<SocioDto>> Obtener(Guid id, CancellationToken ct) =>
         Ok(await mediator.Send(new ObtenerSocioConsulta(id), ct));
 
     [HttpPost("socios")]
@@ -45,30 +44,34 @@ public sealed class SociosController(
         return CreatedAtAction(nameof(Obtener), new { id = socio.Id }, socio);
     }
 
-    [HttpPut("socios/{id:int}")]
+    [HttpPut("socios/{id:guid}")]
     [Authorize(Roles = RolesBancarios.Administracion)]
     public async Task<ActionResult<SocioDto>> Actualizar(
-        int id,
+        Guid id,
         ActualizarSocioRequest request,
         CancellationToken ct) =>
         Ok(await mediator.Send(new ActualizarSocioComando(
             id, request.Nombres, request.Apellidos, request.FechaNacimiento,
-            request.Email, request.Telefono, request.Direccion), ct));
+            request.Correo, request.Telefono), ct));
 
-    [HttpDelete("socios/{id:int}")]
+    [HttpDelete("socios/{id:guid}")]
     [Authorize(Roles = RolesBancarios.Administracion)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Desactivar(int id, CancellationToken ct)
+    public async Task<IActionResult> Desactivar(Guid id, CancellationToken ct)
     {
         await mediator.Send(new DesactivarSocioComando(id), ct);
         return NoContent();
     }
 
-    [HttpGet("socios/{id:int}/cuentas")]
-    public async Task<ActionResult<IReadOnlyList<CuentaDto>>> ListarCuentas(int id, CancellationToken ct)
+    [HttpGet("socios/{id:guid}/cuentas")]
+    public async Task<ActionResult<IReadOnlyList<CuentaDto>>> ListarCuentas(Guid id, CancellationToken ct)
     {
-        await ValidarPropietarioOPersonalAsync(id, ct);
+        if (!await PuedeConsultarAsync(id, ct))
+        {
+            return Forbid();
+        }
+
         return Ok(await mediator.Send(new ListarCuentasDeSocioConsulta(id), ct));
     }
 
@@ -78,33 +81,30 @@ public sealed class SociosController(
         var cuenta = await cuentas.ObtenerPorNumeroAsync(numero, ct)
                      ?? throw new ExcepcionNoEncontrado("Cuenta", numero);
 
-        await ValidarPropietarioOPersonalAsync(cuenta.SocioId, ct);
+        if (!await PuedeConsultarAsync(cuenta.SocioId, ct))
+        {
+            return Forbid();
+        }
+
         return Ok(await mediator.Send(new ObtenerSaldoConsulta(numero), ct));
     }
 
-    private async Task ValidarPropietarioOPersonalAsync(int socioId, CancellationToken ct)
+    private async Task<bool> PuedeConsultarAsync(Guid socioId, CancellationToken ct)
     {
-        if (User.IsInRole(RolesBancarios.Administracion) ||
-            User.IsInRole(RolesBancarios.Admin) ||
+        if (User.IsInRole(RolesBancarios.Admin) ||
             User.IsInRole(RolesBancarios.SuperAdmin) ||
             User.IsInRole(RolesBancarios.Cajero))
         {
-            return;
+            return true;
         }
 
-        var sub = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
-                  ?? User.FindFirst("sub")?.Value;
-        if (!Guid.TryParse(sub, out var usuarioId))
+        if (!Guid.TryParse(User.FindFirst("sub")?.Value, out var usuarioId))
         {
-            throw new ExcepcionNoAutorizado();
+            return false;
         }
 
-        var socio = await socios.ObtenerPorUsuarioIdAsync(usuarioId, ct)
-                    ?? throw new ExcepcionNoAutorizado();
-        if (socio.Id != socioId)
-        {
-            throw new ExcepcionNoAutorizado();
-        }
+        var socio = await socios.ObtenerPorUsuarioIdAsync(usuarioId, ct);
+        return socio?.Id == socioId;
     }
 }
 
@@ -112,6 +112,5 @@ public sealed record ActualizarSocioRequest(
     string Nombres,
     string Apellidos,
     DateOnly FechaNacimiento,
-    string? Email,
-    string? Telefono,
-    string? Direccion);
+    string Correo,
+    string? Telefono);

@@ -27,7 +27,7 @@ public sealed class ListarSociosHandler(ISocioRepositorio repositorio)
     }
 }
 
-public sealed record ObtenerSocioConsulta(int Id) : IRequest<SocioDto>;
+public sealed record ObtenerSocioConsulta(Guid Id) : IRequest<SocioDto>;
 
 public sealed class ObtenerSocioHandler(ISocioRepositorio repositorio)
     : IRequestHandler<ObtenerSocioConsulta, SocioDto>

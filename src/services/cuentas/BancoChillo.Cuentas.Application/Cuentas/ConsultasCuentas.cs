@@ -5,7 +5,7 @@ using MediatR;
 
 namespace BancoChillo.Cuentas.Application.Cuentas;
 
-public sealed record ListarCuentasDeSocioConsulta(int SocioId) : IRequest<IReadOnlyList<CuentaDto>>;
+public sealed record ListarCuentasDeSocioConsulta(Guid SocioId) : IRequest<IReadOnlyList<CuentaDto>>;
 
 public sealed class ListarCuentasDeSocioHandler(
     ISocioRepositorio socios,

@@ -5,7 +5,7 @@ using MediatR;
 
 namespace BancoChillo.Cuentas.Application.Socios.Comandos;
 
-public sealed record DesactivarSocioComando(int Id) : IRequest;
+public sealed record DesactivarSocioComando(Guid Id) : IRequest;
 
 public sealed class DesactivarSocioHandler(
     ISocioRepositorio socios,

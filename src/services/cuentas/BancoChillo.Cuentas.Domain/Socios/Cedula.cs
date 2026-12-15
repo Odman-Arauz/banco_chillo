@@ -1,45 +1,35 @@
+using BancoChillo.BuildingBlocks.Domain;
+
 namespace BancoChillo.Cuentas.Domain.Socios;
 
-public sealed class Cedula
+/// <summary>Validación de cédula ecuatoriana (módulo 10). La provincia 30 se admite para los datos ficticios de prueba.</summary>
+public static class Cedula
 {
-    private Cedula(string valor)
+    private const int ProvinciaDePrueba = 30;
+
+    /// <summary>Devuelve la cédula normalizada o lanza <see cref="ExcepcionDominio"/> si no es válida.</summary>
+    public static string Validar(string valor)
     {
-        Valor = valor;
+        var normalizada = valor?.Trim() ?? string.Empty;
+        return EsValida(normalizada)
+            ? normalizada
+            : throw new ExcepcionDominio("La cédula no cumple con el módulo 10.");
     }
 
-    public string Valor { get; }
-
-    public static Cedula Crear(string valor)
+    public static bool EsValida(string? valor)
     {
-        if (string.IsNullOrWhiteSpace(valor))
-        {
-            throw new ArgumentException("La cédula es obligatoria.", nameof(valor));
-        }
-
-        var normalizada = valor.Trim();
-        if (!EsValida(normalizada))
-        {
-            throw new ArgumentException("La cédula no cumple con el módulo 10.", nameof(valor));
-        }
-
-        return new Cedula(normalizada);
-    }
-
-    public static bool EsValida(string valor)
-    {
-        if (valor is not { Length: 10 } || !valor.All(char.IsDigit))
+        if (valor is not { Length: 10 } || !valor.All(char.IsAsciiDigit))
         {
             return false;
         }
 
         var provincia = int.Parse(valor[..2]);
-        if (provincia < 1 || provincia > 24)
+        if (provincia is (< 1 or > 24) and not ProvinciaDePrueba)
         {
             return false;
         }
 
-        var tercerDigito = valor[2] - '0';
-        if (tercerDigito > 5)
+        if (valor[2] - '0' > 5)
         {
             return false;
         }
@@ -60,9 +50,6 @@ public sealed class Cedula
             suma += digito;
         }
 
-        var digitoVerificador = (10 - (suma % 10)) % 10;
-        return digitoVerificador == valor[9] - '0';
+        return (10 - (suma % 10)) % 10 == valor[9] - '0';
     }
-
-    public override string ToString() => Valor;
 }

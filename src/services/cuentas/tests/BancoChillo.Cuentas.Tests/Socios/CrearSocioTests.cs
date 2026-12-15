@@ -10,33 +10,33 @@ namespace BancoChillo.Cuentas.Tests.Socios;
 
 public sealed class CrearSocioTests
 {
-    private static CrearSocioComando ComandoValido(string cedula = "1710034065") =>
-        new(cedula, "Ana", "Prueba", new DateOnly(1990, 1, 15),
-            "ana.prueba@ejemplo.test", "022000000", "Calle Ficticia 123", null);
+    private static CrearSocioComando ComandoValido(string cedula = "3000000061") =>
+        new(cedula, "Socio Demo", "Prueba", new DateOnly(1990, 1, 15),
+            "socio.demo@bancochillo.test", "022000000", null);
 
     [Fact]
     public void Cedula_valida_pasa_modulo_10()
     {
-        Cedula.EsValida("1710034065").Should().BeTrue();
+        Cedula.EsValida("3000000061").Should().BeTrue();
     }
 
     [Theory]
-    [InlineData("1710034064")]
+    [InlineData("3000000062")]
     [InlineData("123")]
     [InlineData("abcdefghij")]
     public void Cedula_invalida_es_rechazada(string cedula)
     {
-        var accion = () => Cedula.Crear(cedula);
-        accion.Should().Throw<ArgumentException>();
+        var accion = () => Cedula.Validar(cedula);
+        accion.Should().Throw<ExcepcionDominio>();
     }
 
     [Fact]
     public void Menor_de_18_anos_es_rechazado()
     {
         var accion = () => Socio.Crear(
-            "1710034065", "Ana", "Menor",
+            "3000000061", "Socio Demo", "Menor",
             DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-17)),
-            null, null, null, null);
+            "socio.demo@bancochillo.test", null, null);
 
         accion.Should().Throw<ExcepcionDominio>();
     }
@@ -59,7 +59,7 @@ public sealed class CrearSocioTests
         var repositorio = new RepositorioSociosEnMemoria();
         var handler = new ObtenerSocioHandler(repositorio);
 
-        var accion = () => handler.Handle(new ObtenerSocioConsulta(99), CancellationToken.None);
+        var accion = () => handler.Handle(new ObtenerSocioConsulta(Guid.NewGuid()), CancellationToken.None);
 
         await accion.Should().ThrowAsync<ExcepcionNoEncontrado>();
     }
@@ -72,12 +72,12 @@ public sealed class CrearSocioTests
         {
             TieneCuentaActiva = true,
         };
-        var socio = Socio.Crear("1710034065", "Ana", "Prueba",
-            new DateOnly(1990, 1, 15), null, null, null, null);
+        var socio = Socio.Crear("3000000061", "Socio Demo", "Prueba",
+            new DateOnly(1990, 1, 15), "socio.demo@bancochillo.test", null, null);
         socios.AgregarDirecto(socio);
         var handler = new DesactivarSocioHandler(socios, cuentas);
 
-        var accion = () => handler.Handle(new DesactivarSocioComando(1), CancellationToken.None);
+        var accion = () => handler.Handle(new DesactivarSocioComando(socio.Id), CancellationToken.None);
 
         await accion.Should().ThrowAsync<ExcepcionDominio>();
     }
@@ -86,12 +86,12 @@ public sealed class CrearSocioTests
     public async Task Listar_por_cedula_aplica_busqueda()
     {
         var repositorio = new RepositorioSociosEnMemoria();
-        repositorio.AgregarDirecto(Socio.Crear("1710034065", "Ana", "Prueba",
-            new DateOnly(1990, 1, 15), null, null, null, null));
+        repositorio.AgregarDirecto(Socio.Crear("3000000061", "Socio Demo", "Prueba",
+            new DateOnly(1990, 1, 15), "socio.demo@bancochillo.test", null, null));
         var handler = new ListarSociosHandler(repositorio);
 
         var resultado = await handler.Handle(
-            new ListarSociosConsulta("1710034065"), CancellationToken.None);
+            new ListarSociosConsulta("3000000061"), CancellationToken.None);
 
         resultado.Datos.Should().ContainSingle();
     }

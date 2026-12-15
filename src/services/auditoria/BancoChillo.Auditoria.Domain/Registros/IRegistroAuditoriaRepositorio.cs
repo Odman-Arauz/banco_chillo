@@ -1,0 +1,31 @@
+namespace BancoChillo.Auditoria.Domain.Registros;
+
+/// <summary>
+/// Contrato append-only de persistencia para la bitácora de auditoría.
+/// No define operaciones de actualización ni eliminación.
+/// </summary>
+public interface IRegistroAuditoriaRepositorio
+{
+    Task<string?> ObtenerUltimoHashAsync(CancellationToken ct);
+
+    Task<bool> ExisteEventoAsync(Guid eventoId, CancellationToken ct);
+
+    void Agregar(RegistroAuditoria registro);
+
+    Task<(IReadOnlyList<RegistroAuditoria> Datos, int Total)> ConsultarAsync(
+        DateTime? desde,
+        DateTime? hasta,
+        Guid? usuarioId,
+        string? tipoOperacion,
+        int pagina,
+        int tamanio,
+        CancellationToken ct);
+
+    Task<IReadOnlyList<RegistroAuditoria>> ObtenerCadenaAsync(CancellationToken ct);
+
+    Task GuardarCambiosAsync(CancellationToken ct);
+
+    Task<T> EjecutarEnTransaccionExclusivaAsync<T>(
+        Func<CancellationToken, Task<T>> accion,
+        CancellationToken ct);
+}

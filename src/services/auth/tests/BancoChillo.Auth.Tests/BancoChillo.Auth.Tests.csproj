@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\BancoChillo.Auth.Application\BancoChillo.Auth.Application.csproj" />
+    <ProjectReference Include="..\..\BancoChillo.Auth.Infrastructure\BancoChillo.Auth.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

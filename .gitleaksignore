@@ -3,3 +3,6 @@
 
 # Texto de interfaz 'API Gateway:' en XAML interpretado como API key (corregido en el commit siguiente).
 5d6f1adcc753b461e40d7a262311bd9dbf9b3ffd:src/apps/escritorio-cajero/BancoChillo.Escritorio/MainWindow.xaml:generic-api-key:31
+
+# Clave antigua de la base LOCAL de Docker en .env.example; nunca se usó en la nube.
+5701aaa68c014448845cea48d78348c3ebd9d8f0:.env.example:conexion-postgres-npgsql:11

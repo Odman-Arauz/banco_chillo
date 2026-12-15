@@ -4,8 +4,8 @@
 > **Issue:** #28  
 > **Responsable:** @S0yRai (Diseño y Frontend PWA)  
 > **Guía de Estilo Oficial:** [guia-de-estilo.md](./guia-de-estilo.md)  
-> **Proyecto en Figma (Prototipo Navegable):** [Enlace al Prototipo en Figma](https://www.figma.com/) *(actualizar con el enlace público)*  
-> **Proyecto en Google Stitch:** [Enlace a Google Stitch](https://stitch.withgoogle.com/) *(actualizar con el enlace del proyecto)*  
+> **Proyecto en Figma (Prototipo Navegable):** ⏳ pendiente de publicar el enlace  
+> **Proyecto en Google Stitch:** ⏳ pendiente de publicar el enlace  
 
 ---
 
@@ -14,12 +14,13 @@
 | Módulo | Pantallas Requeridas | Formato | Responsable | Estado | Carpeta de Archivos |
 |---|---|---|---|---|---|
 | **01 · Guía de Estilo** | Tokens, colores WCAG AA, tipografía, botones, inputs, cards | Lámina / PNG | @S0yRai | ✅ Completada | [`docs/mockups/`](./guia-de-estilo.md) |
-| **02 · Administración (PWA)** | Layout roles, Dashboard, CRUD Agencias, Ventanillas, Modo Offline, Estados | Web 1440px + Móvil | @S0yRai | 🎨 En diseño | [`docs/mockups/admin/`](./admin/) |
-| **03 · Autenticación** | Login, Verificación MFA (6 dígitos), Bloqueo de cuenta | App + Web | @Odman-Arauz | ⏳ Pendiente entrega (Vie 27) | [`docs/mockups/auth/`](./auth/) |
-| **04 · Banca Personal (Socio)** | Posición consolidada, Detalle de movimientos, Transferencia (3 pasos) | App (Móvil) | @MathiasAlex2005 | ⏳ Pendiente entrega (Vie 27) | [`docs/mockups/banca-personal/`](./banca-personal/) |
-| **05 · Cajeros y Ventanilla** | Apertura de caja, Depósito/Retiro, Arqueo y cierre inmutable | Web 1440px | @jostin1224jp / @MateoPupiales37 | ⏳ Pendiente entrega (Vie 27) | [`docs/mockups/cajeros/`](./cajeros/) |
-| **06 · Créditos** | Simulador (francesa/alemana), Tabla de amortización | App + Web | @jostin1224jp | ⏳ Pendiente entrega (Vie 27) | [`docs/mockups/creditos/`](./creditos/) |
-| **07 · Auditoría y Notificaciones** | Bitácora de eventos con filtros, Preferencias de notificación push/email | Web / App | @josuebj72-ai / @MateoPupiales37 | ⏳ Pendiente entrega (Vie 27) | [`docs/mockups/notificaciones/`](./notificaciones/) |
+| **02 · Administración (PWA)** | Layout roles, Dashboard, CRUD Agencias, Ventanillas, Modo Offline, Estados | Web 1440px + Móvil | @Ronaldtipan | ✅ 3 pantallas entregadas; faltan layout por rol, modo offline y estados (@S0yRai) | [`docs/mockups/administracion/`](./administracion/) |
+| **03 · Autenticación** | Login, Verificación MFA (6 dígitos), Bloqueo de cuenta | App + Web | @Odman-Arauz | ✅ Entregada | [`docs/mockups/auth/`](./auth/) |
+| **04 · Banca Personal (Socio)** | Posición consolidada, Detalle de movimientos, Transferencia (3 pasos) | App (Móvil) | @MathiasAlex2005 | ⏳ Pendiente | `docs/mockups/banca-personal/` |
+| **05 · Cajeros y Ventanilla** | Apertura de caja, Depósito/Retiro, Arqueo y cierre inmutable | Web 1440px | @jostin1224jp / @MateoPupiales37 | ⏳ Pendiente | `docs/mockups/cajeros/` |
+| **06 · Créditos** | Simulador (francesa/alemana), Tabla de amortización | App + Web | @jostin1224jp | ⏳ Pendiente | `docs/mockups/creditos/` |
+| **07 · Auditoría** | Bitácora de eventos con filtros, detalle antes/después con hash | Web | @josuebj72-ai | ✅ Entregada | [`docs/mockups/auditoria/`](./auditoria/) |
+| **08 · Notificaciones** | Preferencias push/email/SMS y bandeja de envíos | App + Web | @MateoPupiales37 | ⏳ Pendiente | `docs/mockups/notificaciones/` |
 
 ---
 
@@ -53,7 +54,7 @@
 
 ## 3. Recorridos del Prototipo Interactivo en Figma
 
-El prototipo cuenta con dos recorridos interactivos completos:
+El prototipo tendrá estos dos recorridos (pendiente de publicar el enlace de Figma):
 
 ### Recorrido 1: Experiencia del Socio (Móvil)
 1. **Inicio de sesión:** Ingreso de identificación y contraseña.

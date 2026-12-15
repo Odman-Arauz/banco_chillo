@@ -23,9 +23,9 @@
         "exec": [
           "// =====================================================================",
           "// Obtiene un token JWT automáticamente antes de cada request.",
-          "// - Lo guarda en la variable de colección \"token\" y lo reutiliza 50 minutos.",
+          "// - Lo guarda en la variable de colección \"token\" y lo reutiliza 10 minutos.",
           "// - Hoy usa el endpoint de desarrollo (solo funciona en local/Docker).",
-          "// - Cuando exista el login real (Issue #17) cambiar \"modoToken\" a \"login\" en el entorno",
+          "// - Para usar el login real cambiar \"modoToken\" a \"login\" en el entorno",
           "//   y completar usuarioPrueba / clavePrueba (datos ficticios, nunca reales).",
           "// =====================================================================",
           "const ahora = Date.now();",
@@ -41,7 +41,7 @@
           "        method: \"POST\",",
           "        header: { \"Content-Type\": \"application/json\" },",
           "        body: { mode: \"raw\", raw: JSON.stringify({",
-          "            usuario: pm.environment.get(\"usuarioPrueba\"),",
+          "            identificacion: pm.environment.get(\"usuarioPrueba\"),",
           "            clave: pm.environment.get(\"clavePrueba\"),",
           "        }) },",
           "    }",
@@ -56,7 +56,7 @@
           "        return;",
           "    }",
           "    pm.collectionVariables.set(\"token\", respuesta.json().accessToken);",
-          "    pm.collectionVariables.set(\"tokenExpira\", ahora + 50 * 60 * 1000);",
+          "    pm.collectionVariables.set(\"tokenExpira\", ahora + 10 * 60 * 1000);",
           "});"
         ]
       }

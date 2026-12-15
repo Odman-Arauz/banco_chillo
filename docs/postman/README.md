@@ -32,10 +32,10 @@ docker compose --profile apps up -d --build
 
 ## 4. Cómo funciona el token
 
-- La colección tiene un *pre-request script* que pide un JWT y lo guarda en la variable `token` (dura 50 min).
+- La colección tiene un *pre-request script* que pide un JWT y lo guarda en la variable `token` (se renueva cada 10 min; en Render el JWT dura 15).
 - Con `modoToken = desarrollo` usa `POST {{baseUrl}}/auth/token-desarrollo?rol={{rol}}`. **Solo funciona en local/Docker** (entorno Development).
-- Cuando esté el login real (Issue #17, `POST {{baseUrl}}/auth/login`), en el entorno se pone `modoToken = login` y se llenan `usuarioPrueba` y `clavePrueba` con un **usuario ficticio de las semillas**. Nunca datos reales.
-- Para probar con otro rol cambia la variable `rol` (por ejemplo `ROLE_CAJERO`) y borra el valor de la variable de colección `token`.
+- Para probar el login real (`POST {{baseUrl}}/auth/login`, recibe `identificacion` y `clave`), en el entorno se pone `modoToken = login` y se llenan `usuarioPrueba` y `clavePrueba` con un **usuario ficticio de las semillas**. Nunca datos reales.
+- Para probar con otro rol cambia la variable `rol` (por ejemplo `ROLE_CAJERO`) y borra el valor de las variables de colección `token` y `tokenExpira`.
 
 ## 5. Qué prueba cada carpeta
 

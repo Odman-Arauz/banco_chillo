@@ -38,5 +38,5 @@
 
 - [ ] **T7: Configuración de Proyecto Supabase y Apertura de PR**
   - Crear proyecto `banco-chillo` en Supabase y copiar Session Pooler URI.
-  - Registrar secreto `SUPABASE_DB_URL` en GitHub Actions.
+  - Configurar Supabase a mano con la cuenta común, sin guardar claves en GitHub (guía 15).
   - Subir rama `feat/16-esquema-auth` y abrir Pull Request hacia `develop`.

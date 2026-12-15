@@ -84,6 +84,7 @@ docker compose --profile apps up -d --build   # + todos los microservicios
    - Usar generadores de datos ficticios evidentes (ej. cédulas que cumplan dígito verificador pero con números de prueba).
 2. **CERO SECRETOS EN EL REPOSITORIO**:
    - Jamás commitear credenciales, connection strings reales, llaves JWT privadas ni API keys. Usar variables de entorno y validar con `.gitleaks.toml`.
+   - El repositorio es público. Las claves de la nube tampoco van en GitHub Secrets: Supabase, Render y Vercel se configuran a mano (`docs/guias/15` y `16`).
 3. **ARQUITECTURA DE CAJERO Y ARQUEO INMUTABLE**:
    - Todo movimiento en caja (ingreso o egreso) debe registrarse en un asiento contable/transaccional inmutable (Append-only). No existe `UPDATE` ni `DELETE` sobre registros contables o transacciones ejecutadas.
 4. **DECISIONES DE DISEÑO EN ADRs**:
@@ -127,6 +128,9 @@ Reglas:
   `Directory.Build.props` o `global.json` salvo que el Issue lo pida explícitamente.
 - No tocar módulos de otros microservicios. No leer ni escribir tablas de otro esquema.
 - Datos siempre ficticios; nunca secretos reales (usar `appsettings.Development.json` / `.env.example` como modelo).
+- Nube (Supabase, Render, Vercel): guía a la persona paso a paso con `docs/guias/15-nube-manual-cuenta-comun.md`. No pidas claves, no abras ni
+  muestres `.env.nube.local`, y no ejecutes `aplicar-sql-supabase.ps1` por tu cuenta. Para diagnosticar, usa la salida de `scripts/verificar-nube.ps1`.
+- No desactives SSL, RLS, CORS, Gitleaks ni el gancho `pre-commit` para que algo funcione.
 - Todo cambio debe compilar y pasar pruebas: `dotnet build && dotnet test`, o `npm run lint && npm test`.
 - Si algo del Issue es ambiguo o contradice este archivo, pregunta en lugar de suponer.
 - Los commits y Pull Requests no incluyen firmas ni coautoría de herramientas de IA.

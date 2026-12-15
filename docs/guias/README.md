@@ -16,6 +16,8 @@ Léelas **en orden** la primera vez. Después úsalas como consulta.
 | 10 | [Despliegue y CI/CD](10-despliegue-ci-cd.md) | Para entender el pipeline y publicar |
 | 11 | [App de escritorio (.exe)](11-escritorio-exe.md) | Si trabajas en la app WPF del cajero |
 | 12 | [Informe de la práctica (PDF)](12-informe-practica.md) | Para armar la entrega de cada semana |
+| 15 | [Publicar en la nube a mano](15-nube-manual-cuenta-comun.md) | Supabase, Render y Vercel con la cuenta común |
+| 16 | [Secretos y seguridad DevOps](16-secretos-y-seguridad-devops.md) | **Antes de tu primer push** y si se filtra una clave |
 
 ## Mapa rápido del repositorio
 
@@ -32,7 +34,7 @@ banco_chillo/
 │   ├── specs/                    ← Especificaciones por Issue
 │   ├── guias/                    ← Estas guías
 │   └── planificacion/            ← Qué se entrega cada semana
-├── scripts/                      ← verificar-entorno.ps1, publicar-escritorio.ps1
+├── scripts/                      ← verificar-entorno.ps1, verificar-nube.ps1, aplicar-sql-supabase.ps1…
 └── src/
     ├── building-blocks/          ← Código .NET compartido (JWT, errores, validación)
     ├── gateway/                  ← API Gateway (YARP) — puerto 5000

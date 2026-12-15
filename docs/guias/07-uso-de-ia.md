@@ -53,6 +53,11 @@ Antes de escribir código, dime en 5 líneas qué archivos vas a crear o modific
 - ❌ Subir código que no compila "porque la IA dijo que funcionaba".
 - ❌ Dejar que la IA genere datos que parezcan reales (nombres y cédulas de personas reales).
 
+## Configurar la nube con ayuda de la IA
+
+Usa el texto de la [guía 15, sección 7](15-nube-manual-cuenta-comun.md#7-pedir-ayuda-a-la-ia-sin-darle-tus-claves). La IA trabaja con la salida de
+`verificar-nube.ps1`, que no muestra claves. Nunca le des `.env.nube.local`.
+
 ## Commits con ayuda de IA
 
 Puedes pedirle el mensaje de commit:

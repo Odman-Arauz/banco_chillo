@@ -3,16 +3,43 @@ title = "Gitleaks config - Banco Chillo"
 [extend]
 useDefault = true
 
+# Claves de las plataformas del proyecto. Se revisan en TODO el repositorio, incluida la documentación:
+# el repositorio es público.
+[[rules]]
+id = "conexion-postgres-uri"
+description = "Cadena de conexión PostgreSQL con clave (Supabase)"
+regex = '''postgres(?:ql)?://[^\s:/@'"`]+:([^\s@'"`]{6,})@[^\s'"`]+'''
+keywords = ["postgres://", "postgresql://"]
+secretGroup = 1
+
+[[rules]]
+id = "conexion-postgres-npgsql"
+description = "Cadena de conexión Npgsql con clave"
+regex = '''(?i)\bPassword=([^;\s'"`]{6,})'''
+keywords = ["password="]
+secretGroup = 1
+
+[[rules]]
+id = "render-deploy-hook"
+description = "Deploy Hook de Render: quien lo tiene puede desplegar"
+regex = '''api\.render\.com/deploy/srv-[a-z0-9]+\?key=([A-Za-z0-9_-]+)'''
+keywords = ["api.render.com/deploy"]
+secretGroup = 1
+
+[[rules]]
+id = "supabase-clave"
+description = "Clave secreta o token de Supabase"
+regex = '''\b(sb_secret_[A-Za-z0-9_-]{16,}|sbp_[a-f0-9]{40})\b'''
+keywords = ["sb_secret_", "sbp_"]
+
+# Solo valores de ejemplo evidentes. No agregues carpetas completas: una clave pegada ahí pasaría sin aviso.
 [allowlist]
-description = "Permitir mocks y ejemplos de documentacion"
-paths = [
-  '''docs/.*''',
-  '''database/seeds/.*''',
-  '''src/.*/tests/.*'''
-]
+description = "Valores locales y de ejemplo, que no son secretos"
 regexes = [
   '''test_[a-zA-Z0-9]+''',
   '''mock_[a-zA-Z0-9]+''',
   '''solo-desarrollo-local-[a-z0-9-]+''',
-  '''solo_desarrollo_local'''
+  '''solo_desarrollo_local''',
+  '''<CLAVE>''',
+  '''\$\{?[A-Z_]+'''
 ]

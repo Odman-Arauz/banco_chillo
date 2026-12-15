@@ -3,15 +3,18 @@
 # ==========================================
 
 # Ambientes y Secretos
-.env
-.env.local
-.env.*.local
+.env*
+!.env.example
+!.env.nube.example
 *.pem
 *.key
 *.pfx
 *.cer
 *.crt
+*.p12
+*.kdbx
 id_rsa*
+id_ed25519*
 secrets.json
 
 # .NET / C#
@@ -64,6 +67,7 @@ ios/build/
 
 # Database / Supabase
 .supabase/
+.vercel/
 *.sqlite
 *.sqlite3
 *.db

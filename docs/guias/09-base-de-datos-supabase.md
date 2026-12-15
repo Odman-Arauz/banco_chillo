@@ -80,23 +80,13 @@ También puedes escribirlo en Mermaid (`erDiagram`) dentro de tu spec.
 
 ## Supabase (base en la nube)
 
-> Solo el **responsable de Auth** (dueño del proyecto Supabase) y el docente tienen la contraseña.
-> Los demás trabajan en local; sus scripts llegan a Supabase por el pipeline.
+Se configura **a mano** con la cuenta común del grupo: [guía 15, sección 3](15-nube-manual-cuenta-comun.md#3-supabase).
+La conexión **no** se guarda en GitHub: [guía 16](16-secretos-y-seguridad-devops.md).
 
-### Crear el proyecto (una sola vez)
-
-1. <https://supabase.com> → *Sign in with GitHub* → **New project**.
-   - Nombre: `banco-chillo` · Región: la más cercana (ej. *East US*) · Contraseña: generada (guárdala en un gestor, **no** en el repo).
-2. *Project Settings → Data API → Exposed schemas*: deja solo `public`. Nuestros esquemas `*_bc` **no** se exponen por la API REST de Supabase; solo los usan nuestros microservicios.
-3. *Connect* (botón arriba) → **Session pooler** → copia:
-   - **URI** (para Node.js y para el workflow): `postgresql://postgres.<ref>:<CLAVE>@aws-0-<region>.pooler.supabase.com:5432/postgres`
-   - Formato .NET (Npgsql): `Host=aws-0-<region>.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<ref>;Password=<CLAVE>;SSL Mode=Require;Trust Server Certificate=true`
-4. GitHub → *Settings → Secrets and variables → Actions* → **New repository secret**: `SUPABASE_DB_URL` = la URI.
-
-### Aplicar los scripts en Supabase
-
-GitHub → **Actions** → *Base de Datos — Aplicar scripts en Supabase* → **Run workflow** (rama `develop` o `main`).
-Revisa en Supabase → *Table Editor* (selector de esquema) que aparezcan tus tablas.
+```powershell
+.\scripts\verificar-nube.ps1 -SoloBase     # ¿hay conexión? ¿están las tablas?
+.\scripts\aplicar-sql-supabase.ps1         # aplica database/schema
+```
 
 ### Row Level Security (RLS)
 

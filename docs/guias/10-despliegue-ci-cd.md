@@ -2,6 +2,10 @@
 
 Decisión de arquitectura: [ADR-0005](../adr/ADR-0005-estrategia-despliegue-ci-cd.md).
 
+> **Cómo trabajamos:** GitHub Actions compila, prueba y publica imágenes **sin ninguna clave de la nube**.
+> Supabase, Render y Vercel se publican **a mano** con la cuenta común: [guía 15](15-nube-manual-cuenta-comun.md).
+> Reglas de claves: [guía 16](16-secretos-y-seguridad-devops.md).
+
 ## Vista general
 
 ```mermaid
@@ -11,15 +15,14 @@ flowchart TB
     pr --> ci2[ci-servicios-node.yml<br/>lint + node --test + docker build]
     pr --> ci3[ci-frontend-pwa.yml<br/>lint + tsc + jest + expo export]
     pr --> ci4[gitleaks.yml<br/>secretos]
-    pr --> vercelprev[Vercel: vista previa de la PWA]
     ci1 & ci2 & ci3 & ci4 -->|todo verde + 1 aprobación| develop[(develop)]
     develop -->|PR de cierre de semana| main[(main)]
     main --> cd[cd-despliegue.yml]
     cd --> ghcr[ghcr.io: imágenes Docker]
-    cd --> render[Render: Deploy Hook por servicio]
-    main --> vercel[Vercel: PWA producción]
+    main -.->|a mano| render[Render: Manual Deploy]
+    main -.->|a mano| vercel[Vercel: npx vercel --prod]
     tag[tag escritorio-v*] --> cdexe[cd-escritorio.yml] --> release[GitHub Release con el .exe]
-    manual[Run workflow manual] --> db[db-supabase.yml] --> supabase[(Supabase)]
+    main -.->|a mano: aplicar-sql-supabase.ps1| supabase[(Supabase)]
 ```
 
 ## Pipelines del repositorio (`.github/workflows/`)
@@ -30,9 +33,9 @@ flowchart TB
 | `ci-servicios-node.yml` | Cambios en servicios Node | `npm ci`, `lint`, `test`, `docker build` |
 | `ci-frontend-pwa.yml` | Cambios en la PWA | `npm ci`, `lint`, `typecheck`, `jest`, `expo export` |
 | `gitleaks.yml` | Todo PR/push | Bloquea secretos filtrados |
-| `cd-despliegue.yml` | Push a `main` o manual | Imagen Docker → ghcr.io → Deploy Hook de Render |
+| `cd-despliegue.yml` | Push a `main` o manual | Imagen Docker → ghcr.io. El paso de Render se omite: no hay *Deploy Hooks* en GitHub |
 | `cd-escritorio.yml` | Cambios en la app WPF / tag `escritorio-v*` | Publica el `.exe` (artefacto o Release) |
-| `db-supabase.yml` | **Manual** | Aplica `database/schema` y `database/seeds` en Supabase |
+| `db-supabase.yml` | No se usa | Necesitaría la clave de la base en GitHub. Usa `scripts/aplicar-sql-supabase.ps1` |
 
 Ver el estado desde la terminal:
 
@@ -63,36 +66,9 @@ docker run --rm -p 5007:8080 --env-file src/services/notificaciones/.env `
 docker images | Select-String banco-chillo
 ```
 
-## Render (microservicios)
+## Render, Vercel y Supabase
 
-Lo configura **una vez** el responsable de Gateway/DevOps con el docente.
-
-1. <https://render.com> → *Sign in with GitHub* → autoriza el repositorio `banco_chillo`.
-2. **New → Blueprint** → selecciona el repo → Render lee `render.yaml` y propone los servicios.
-3. En el grupo de variables `banco-chillo-compartido` llena los secretos:
-   `Jwt__Secreto` y `JWT_SECRETO` (el **mismo** valor, 48+ caracteres aleatorios),
-   `ConnectionStrings__BancoChillo` (formato Npgsql de Supabase) y `DATABASE_URL` (URI de Supabase).
-   Generar un secreto aleatorio:
-   ```powershell
-   [Convert]::ToBase64String((1..48 | % { Get-Random -Max 256 }) -as [byte[]])
-   ```
-4. En cada servicio → *Settings → Deploy Hook* → copia la URL → GitHub *Settings → Secrets → Actions*:
-   `RENDER_HOOK_GATEWAY`, `RENDER_HOOK_AUTH`, `RENDER_HOOK_CAJEROS`, `RENDER_HOOK_NOTIFICACIONES`, …
-5. Cuando un nuevo microservicio esté listo, su responsable agrega su bloque en `render.yaml`, la ruta en el
-   Gateway (`ReverseProxy__Clusters__<servicio>__Destinations__d1__Address`) y pide crear su Deploy Hook.
-
-Swagger queda visible en Render porque el entorno es `Demo`. URL pública: `https://banco-chillo-gateway.onrender.com`.
-
-> Plan free: los servicios se duermen tras 15 min sin uso; la primera petición tarda unos 50 s. Antes de una
-> demo, abre `/health` de cada servicio para "despertarlos".
-
-## Vercel (PWA)
-
-1. <https://vercel.com> → *Continue with GitHub* → **Add New → Project** → importa `banco_chillo`.
-2. **Root Directory:** `src/apps/pwa-banca` (Vercel lee `vercel.json`: build `expo export`, salida `dist`).
-3. **Environment Variables:** `EXPO_PUBLIC_API_URL` = `https://banco-chillo-gateway.onrender.com/api/v1`.
-4. *Settings → Git → Production Branch*: `main`. Cada PR recibe una **URL de vista previa** comentada en el PR.
-5. Agrega el dominio de Vercel a `Cors__Origenes__0` / `CORS_ORIGENES` en Render.
+Paso a paso en la [guía 15](15-nube-manual-cuenta-comun.md). Comprueba el resultado con `.\scripts\verificar-nube.ps1`.
 
 ## Checklist de la Parte 15 del práctico (por microservicio)
 

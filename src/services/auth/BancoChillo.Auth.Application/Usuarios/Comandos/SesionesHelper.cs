@@ -17,7 +17,8 @@ internal static class SesionesHelper
         string? ipOrigen,
         string? agenteUsuario,
         DateTimeOffset ahora,
-        CancellationToken ct)
+        CancellationToken ct,
+        IPublicadorEventos? publicadorEventos = null)
     {
         var roles = usuario.Roles.Select(r => r.Codigo).ToList();
         var accessToken = generadorToken.Generar(usuario.Id, usuario.Identificacion.Valor, roles);
@@ -33,6 +34,21 @@ internal static class SesionesHelper
             ahora);
 
         await repositorio.AgregarRefreshTokenAsync(entidadRefresh, ct);
+
+        if (publicadorEventos is not null)
+        {
+            await publicadorEventos.EncolarAsync(
+                new EventoIntegracion(
+                    EventoId: Guid.NewGuid(),
+                    Tipo: TiposEventoAuth.SesionIniciada,
+                    OcurridoEn: ahora,
+                    UsuarioId: usuario.Id,
+                    ServicioOrigen: "auth",
+                    IpOrigen: ipOrigen,
+                    CorrelacionId: Guid.NewGuid(),
+                    Datos: new { mfa = usuario.MfaHabilitado }),
+                ct);
+        }
 
         return new IniciarSesionDto(
             RequiereMfa: false,

@@ -35,7 +35,8 @@ public sealed class VerificarMfaHandler(
     IGeneradorTokenJwt generadorToken,
     IGeneradorTokensSesion generadorTokensSesion,
     IOptions<OpcionesJwt> opcionesJwt,
-    TimeProvider? reloj = null) : IRequestHandler<VerificarMfaComando, IniciarSesionDto>
+    TimeProvider? reloj = null,
+    IPublicadorEventos? publicadorEventos = null) : IRequestHandler<VerificarMfaComando, IniciarSesionDto>
 {
     private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
     private readonly OpcionesJwt _opcionesJwt = opcionesJwt.Value;
@@ -108,7 +109,8 @@ public sealed class VerificarMfaHandler(
             comando.IpOrigen,
             comando.AgenteUsuario,
             ahora,
-            ct);
+            ct,
+            publicadorEventos);
 
         await repositorio.GuardarCambiosAsync(ct);
         return sesion;

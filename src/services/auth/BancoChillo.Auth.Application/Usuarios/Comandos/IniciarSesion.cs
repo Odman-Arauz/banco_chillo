@@ -42,7 +42,8 @@ public sealed class IniciarSesionHandler(
     IGeneradorTokenJwt generadorToken,
     IGeneradorTokensSesion generadorTokensSesion,
     IOptions<OpcionesJwt> opcionesJwt,
-    TimeProvider? reloj = null) : IRequestHandler<IniciarSesionComando, IniciarSesionDto>
+    TimeProvider? reloj = null,
+    IPublicadorEventos? publicadorEventos = null) : IRequestHandler<IniciarSesionComando, IniciarSesionDto>
 {
     private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
     private readonly OpcionesJwt _opcionesJwt = opcionesJwt.Value;
@@ -126,7 +127,8 @@ public sealed class IniciarSesionHandler(
             comando.IpOrigen,
             comando.AgenteUsuario,
             ahora,
-            ct);
+            ct,
+            publicadorEventos);
 
         await repositorio.GuardarCambiosAsync(ct);
         return sesion;

@@ -13,6 +13,8 @@ public sealed class AuthDbContext(DbContextOptions<AuthDbContext> options) : DbC
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Rol> Roles => Set<Rol>();
     public DbSet<IntentoAcceso> IntentosAcceso => Set<IntentoAcceso>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<MensajeOutbox> OutboxMensajes => Set<MensajeOutbox>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

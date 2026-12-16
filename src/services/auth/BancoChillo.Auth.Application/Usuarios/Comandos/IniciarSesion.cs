@@ -12,11 +12,15 @@ namespace BancoChillo.Auth.Application.Usuarios.Comandos;
 public sealed record IniciarSesionComando(
     string Identificacion,
     string Clave,
-    string? IpOrigen = null) : IRequest<IniciarSesionDto>;
+    string? IpOrigen = null,
+    string? AgenteUsuario = null) : IRequest<IniciarSesionDto>;
 
 public sealed record IniciarSesionDto(
-    string AccessToken,
-    DateTimeOffset ExpiraEn,
+    bool RequiereMfa,
+    string? AccessToken,
+    DateTimeOffset? ExpiraEn,
+    string? RefreshToken,
+    string? TokenDesafio,
     IReadOnlyList<string> Roles);
 
 public sealed class IniciarSesionValidador : AbstractValidator<IniciarSesionComando>
@@ -36,8 +40,10 @@ public sealed class IniciarSesionHandler(
     IUsuarioRepositorio repositorio,
     IHashContrasena hashContrasena,
     IGeneradorTokenJwt generadorToken,
+    IGeneradorTokensSesion generadorTokensSesion,
     IOptions<OpcionesJwt> opcionesJwt,
-    TimeProvider? reloj = null) : IRequestHandler<IniciarSesionComando, IniciarSesionDto>
+    TimeProvider? reloj = null,
+    IPublicadorEventos? publicadorEventos = null) : IRequestHandler<IniciarSesionComando, IniciarSesionDto>
 {
     private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
     private readonly OpcionesJwt _opcionesJwt = opcionesJwt.Value;
@@ -90,16 +96,41 @@ public sealed class IniciarSesionHandler(
             throw new ExcepcionNoAutorizado("Credenciales inválidas.");
         }
 
+        if (usuario.MfaHabilitado)
+        {
+            var tokenDesafio = generadorTokensSesion.GenerarTokenDesafioMfa(
+                usuario.Id,
+                usuario.Identificacion.Valor,
+                ahora,
+                out var expiraDesafio);
+
+            return new IniciarSesionDto(
+                RequiereMfa: true,
+                AccessToken: null,
+                ExpiraEn: expiraDesafio,
+                RefreshToken: null,
+                TokenDesafio: tokenDesafio,
+                Roles: []);
+        }
+
         usuario.RegistrarAccesoExitoso(ahora);
         await repositorio.RegistrarIntentoAsync(
             IntentoAcceso.Crear(usuario.Id, identificacion, true, "OK", comando.IpOrigen, ahora),
             ct);
+
+        var sesion = await SesionesHelper.EmitirSesionCompletaAsync(
+            usuario,
+            repositorio,
+            generadorToken,
+            generadorTokensSesion,
+            _opcionesJwt,
+            comando.IpOrigen,
+            comando.AgenteUsuario,
+            ahora,
+            ct,
+            publicadorEventos);
+
         await repositorio.GuardarCambiosAsync(ct);
-
-        var roles = usuario.Roles.Select(r => r.Codigo).ToList();
-        var accessToken = generadorToken.Generar(usuario.Id, usuario.Identificacion.Valor, roles);
-        var expiraEn = ahora.AddMinutes(_opcionesJwt.MinutosExpiracion);
-
-        return new IniciarSesionDto(accessToken, expiraEn, roles);
+        return sesion;
     }
 }

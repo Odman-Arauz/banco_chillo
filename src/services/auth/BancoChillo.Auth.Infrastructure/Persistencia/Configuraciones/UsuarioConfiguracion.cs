@@ -26,7 +26,8 @@ public sealed class UsuarioConfiguracion : IEntityTypeConfiguration<Usuario>
         builder.Property(u => u.Telefono).HasMaxLength(20);
         builder.Property(u => u.PasswordHash).HasMaxLength(255).IsRequired();
         builder.Property(u => u.MfaHabilitado).IsRequired();
-        builder.Property(u => u.MfaSecreto).HasMaxLength(100);
+        builder.Property(u => u.MfaSecreto).HasMaxLength(255);
+        builder.Property(u => u.MfaUltimoPaso);
         builder.Property(u => u.Estado).HasMaxLength(20).IsRequired();
         builder.Property(u => u.IntentosFallidos).IsRequired();
         builder.Property(u => u.BloqueadoHasta);

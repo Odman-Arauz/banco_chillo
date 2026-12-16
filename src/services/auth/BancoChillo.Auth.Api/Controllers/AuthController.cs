@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using BancoChillo.Auth.Application.Usuarios.Comandos;
+using BancoChillo.Auth.Application.Usuarios.Consultas;
 using BancoChillo.BuildingBlocks.Application;
 using BancoChillo.BuildingBlocks.Security;
 using MediatR;
@@ -111,6 +112,78 @@ public sealed class AuthController(ISender mediator) : ControllerBase
     {
         await mediator.Send(new CerrarSesionComando(ObtenerUsuarioIdAutenticado(), request.RefreshToken), ct);
         return NoContent();
+    }
+
+    /// <summary>Lista usuarios paginados con filtros y con identificación enmascarada.</summary>
+    [HttpGet("usuarios")]
+    [Authorize(Roles = RolesBancarios.Administracion)]
+    [ProducesResponseType(typeof(ResultadoPaginado<UsuarioResumenDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<ResultadoPaginado<UsuarioResumenDto>>> ListarUsuarios(
+        [FromQuery] string? busqueda,
+        [FromQuery] string? rol,
+        [FromQuery] string? estado,
+        [FromQuery] int pagina = 1,
+        [FromQuery] int tamanio = 20,
+        CancellationToken ct = default)
+    {
+        var resultado = await mediator.Send(new ListarUsuariosConsulta(busqueda, rol, estado, pagina, tamanio), ct);
+        return Ok(resultado);
+    }
+
+    /// <summary>Obtiene el detalle de un usuario por identificador sin exponer credenciales ni secretos.</summary>
+    [HttpGet("usuarios/{id:guid}")]
+    [Authorize(Roles = RolesBancarios.Administracion)]
+    [ProducesResponseType(typeof(UsuarioDetalleDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<UsuarioDetalleDto>> ObtenerUsuario(Guid id, CancellationToken ct)
+    {
+        var usuario = await mediator.Send(new ObtenerUsuarioConsulta(id), ct);
+        return Ok(usuario);
+    }
+
+    /// <summary>Obtiene el historial paginado de intentos de acceso de un usuario.</summary>
+    [HttpGet("usuarios/{id:guid}/intentos")]
+    [Authorize(Roles = $"{RolesBancarios.Administracion},{RolesBancarios.Auditor}")]
+    [ProducesResponseType(typeof(ResultadoPaginado<IntentoAccesoDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ResultadoPaginado<IntentoAccesoDto>>> ListarIntentos(
+        Guid id,
+        [FromQuery] int pagina = 1,
+        [FromQuery] int tamanio = 20,
+        CancellationToken ct = default)
+    {
+        var resultado = await mediator.Send(new ListarIntentosAccesoConsulta(id, pagina, tamanio), ct);
+        return Ok(resultado);
+    }
+
+    /// <summary>Obtiene el perfil del usuario autenticado (claim sub).</summary>
+    [HttpGet("perfil")]
+    [ProducesResponseType(typeof(UsuarioDetalleDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<UsuarioDetalleDto>> ObtenerPerfil(CancellationToken ct)
+    {
+        var perfil = await mediator.Send(new ObtenerMiPerfilConsulta(ObtenerUsuarioIdAutenticado()), ct);
+        return Ok(perfil);
+    }
+
+    /// <summary>Lista el catálogo de roles disponibles en Auth.</summary>
+    [HttpGet("roles")]
+    [Authorize(Roles = RolesBancarios.Administracion)]
+    [ProducesResponseType(typeof(IReadOnlyList<RolDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<IReadOnlyList<RolDto>>> ListarRoles(CancellationToken ct)
+    {
+        var roles = await mediator.Send(new ListarRolesConsulta(), ct);
+        return Ok(roles);
     }
 
     private (string? IpOrigen, string? Agente) ObtenerMetadatosCliente() =>

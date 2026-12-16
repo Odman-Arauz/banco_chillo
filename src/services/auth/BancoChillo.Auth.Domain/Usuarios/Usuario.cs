@@ -20,6 +20,7 @@ public sealed class Usuario : Entidad<Guid>
     public string PasswordHash { get; private set; } = string.Empty;
     public bool MfaHabilitado { get; private set; }
     public string? MfaSecreto { get; private set; }
+    public long? MfaUltimoPaso { get; private set; }
     public string Estado { get; private set; } = EstadoUsuario.Activo;
     public int IntentosFallidos { get; private set; }
     public DateTimeOffset? BloqueadoHasta { get; private set; }
@@ -114,5 +115,39 @@ public sealed class Usuario : Entidad<Guid>
 
         UltimoAcceso = ahora;
         ActualizadoEn = ahora;
+    }
+
+    public void PrepararMfa(string secretoCifrado, DateTimeOffset? ahora = null)
+    {
+        if (string.IsNullOrWhiteSpace(secretoCifrado))
+        {
+            throw new ExcepcionDominio("El secreto MFA no puede estar vacío.");
+        }
+
+        MfaSecreto = secretoCifrado;
+        MfaHabilitado = false;
+        MfaUltimoPaso = null;
+        ActualizadoEn = ahora ?? DateTimeOffset.UtcNow;
+    }
+
+    public void ConfirmarMfa(DateTimeOffset? ahora = null)
+    {
+        if (string.IsNullOrWhiteSpace(MfaSecreto))
+        {
+            throw new ExcepcionDominio("Debe iniciar la activación de MFA antes de confirmarlo.");
+        }
+
+        MfaHabilitado = true;
+        ActualizadoEn = ahora ?? DateTimeOffset.UtcNow;
+    }
+
+    public void RegistrarPasoMfa(long paso)
+    {
+        if (MfaUltimoPaso.HasValue && paso <= MfaUltimoPaso.Value)
+        {
+            throw new ExcepcionDominio("El código MFA ya fue utilizado. Espere al siguiente intervalo.");
+        }
+
+        MfaUltimoPaso = paso;
     }
 }

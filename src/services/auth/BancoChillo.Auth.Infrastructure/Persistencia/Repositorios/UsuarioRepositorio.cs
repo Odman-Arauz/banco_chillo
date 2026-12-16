@@ -5,6 +5,11 @@ namespace BancoChillo.Auth.Infrastructure.Persistencia.Repositorios;
 
 public sealed class UsuarioRepositorio(AuthDbContext db) : IUsuarioRepositorio
 {
+    public Task<Usuario?> ObtenerPorIdAsync(Guid id, CancellationToken ct) =>
+        db.Usuarios
+            .Include(u => u.Roles)
+            .FirstOrDefaultAsync(u => u.Id == id, ct);
+
     public Task<Usuario?> ObtenerPorIdentificacionAsync(string identificacion, CancellationToken ct)
     {
         var buscada = Identificacion.DesdePersistencia(identificacion);
@@ -31,6 +36,27 @@ public sealed class UsuarioRepositorio(AuthDbContext db) : IUsuarioRepositorio
     {
         db.IntentosAcceso.Add(intento);
         return Task.CompletedTask;
+    }
+
+    public Task AgregarRefreshTokenAsync(RefreshToken refreshToken, CancellationToken ct)
+    {
+        db.RefreshTokens.Add(refreshToken);
+        return Task.CompletedTask;
+    }
+
+    public Task<RefreshToken?> ObtenerRefreshTokenPorHashAsync(string tokenHash, CancellationToken ct) =>
+        db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == tokenHash, ct);
+
+    public async Task RevocarTodosRefreshTokensAsync(Guid usuarioId, DateTimeOffset ahora, CancellationToken ct)
+    {
+        var activos = await db.RefreshTokens
+            .Where(t => t.UsuarioId == usuarioId && t.RevocadoEn == null)
+            .ToListAsync(ct);
+
+        foreach (var token in activos)
+        {
+            token.Revocar(ahora);
+        }
     }
 
     public Task GuardarCambiosAsync(CancellationToken ct) => db.SaveChangesAsync(ct);

@@ -27,6 +27,7 @@ public sealed class AuthHandlersTests
             repo,
             new HashContrasenaFalso(),
             new GeneradorTokenJwt(OpcionesJwtPrueba),
+            new GeneradorTokensSesionJwt(OpcionesJwtPrueba),
             OpcionesJwtPrueba,
             reloj ?? new RelojFijo(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero)));
 
@@ -39,7 +40,9 @@ public sealed class AuthHandlersTests
 
         var resultado = await handler.Handle(new IniciarSesionComando("3000000046", "Demo#2026", "127.0.0.1"), CancellationToken.None);
 
+        resultado.RequiereMfa.Should().BeFalse();
         resultado.AccessToken.Should().NotBeNullOrWhiteSpace();
+        resultado.RefreshToken.Should().NotBeNullOrWhiteSpace();
         resultado.Roles.Should().ContainSingle().Which.Should().Be(RolesBancarios.Cajero);
 
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(resultado.AccessToken);

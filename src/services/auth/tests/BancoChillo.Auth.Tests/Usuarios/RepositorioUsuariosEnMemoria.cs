@@ -22,7 +22,11 @@ internal sealed class RepositorioUsuariosEnMemoria : IUsuarioRepositorio
     ];
 
     public List<IntentoAcceso> IntentosRegistrados { get; } = [];
+    public List<RefreshToken> RefreshTokens { get; } = [];
     public int VecesGuardado { get; private set; }
+
+    public Task<Usuario?> ObtenerPorIdAsync(Guid id, CancellationToken ct) =>
+        Task.FromResult(_usuarios.FirstOrDefault(u => u.Id == id));
 
     public Task<Usuario?> ObtenerPorIdentificacionAsync(string identificacion, CancellationToken ct) =>
         Task.FromResult(_usuarios.FirstOrDefault(u => u.Identificacion.Valor == identificacion.Trim()));
@@ -41,6 +45,25 @@ internal sealed class RepositorioUsuariosEnMemoria : IUsuarioRepositorio
     public Task RegistrarIntentoAsync(IntentoAcceso intento, CancellationToken ct)
     {
         IntentosRegistrados.Add(intento);
+        return Task.CompletedTask;
+    }
+
+    public Task AgregarRefreshTokenAsync(RefreshToken refreshToken, CancellationToken ct)
+    {
+        RefreshTokens.Add(refreshToken);
+        return Task.CompletedTask;
+    }
+
+    public Task<RefreshToken?> ObtenerRefreshTokenPorHashAsync(string tokenHash, CancellationToken ct) =>
+        Task.FromResult(RefreshTokens.FirstOrDefault(t => t.TokenHash == tokenHash));
+
+    public Task RevocarTodosRefreshTokensAsync(Guid usuarioId, DateTimeOffset ahora, CancellationToken ct)
+    {
+        foreach (var token in RefreshTokens.Where(t => t.UsuarioId == usuarioId && !t.RevocadoEn.HasValue))
+        {
+            token.Revocar(ahora);
+        }
+
         return Task.CompletedTask;
     }
 
@@ -76,6 +99,16 @@ internal sealed class HashContrasenaFalso : IHashContrasena
     public string Hash(string contrasena) => $"HASH:{contrasena}";
 
     public bool Verificar(string contrasena, string hash) => hash == $"HASH:{contrasena}";
+}
+
+internal sealed class CifradorSecretosFalso : ICifradorSecretos
+{
+    public string Cifrar(string textoPlano) => $"CIFRADO:{textoPlano}";
+
+    public string Descifrar(string textoCifrado) =>
+        textoCifrado.StartsWith("CIFRADO:", StringComparison.Ordinal)
+            ? textoCifrado["CIFRADO:".Length..]
+            : textoCifrado;
 }
 
 internal sealed class RelojFijo(DateTimeOffset ahora) : TimeProvider

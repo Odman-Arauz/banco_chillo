@@ -12,12 +12,15 @@ namespace BancoChillo.Auth.Infrastructure.Seguridad;
 /// <summary>
 /// Genera tokens de desafío MFA con audiencia separada ("BancoChillo.Mfa") y refresh tokens opacos con hash SHA-256.
 /// </summary>
-public sealed class GeneradorTokensSesionJwt(IOptions<OpcionesJwt> opciones) : IGeneradorTokensSesion
+public sealed class GeneradorTokensSesionJwt(
+    IOptions<OpcionesJwt> opciones,
+    TimeProvider? reloj = null) : IGeneradorTokensSesion
 {
     public const string AudienciaMfa = "BancoChillo.Mfa";
     private const string PropositoMfa = "mfa";
 
     private readonly OpcionesJwt _opciones = opciones.Value;
+    private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
 
     public string GenerarTokenDesafioMfa(Guid usuarioId, string identificacion, DateTimeOffset ahora, out DateTimeOffset expiraEn)
     {
@@ -62,7 +65,17 @@ public sealed class GeneradorTokensSesionJwt(IOptions<OpcionesJwt> opciones) : I
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_opciones.Secreto)),
             ValidateLifetime = true,
-            ClockSkew = TimeSpan.FromSeconds(30),
+            LifetimeValidator = (notBefore, expires, _, _) =>
+            {
+                var ahora = _reloj.GetUtcNow().UtcDateTime;
+                var tolerancia = TimeSpan.FromSeconds(30);
+                if (notBefore.HasValue && ahora + tolerancia < notBefore.Value)
+                {
+                    return false;
+                }
+
+                return expires.HasValue && ahora - tolerancia <= expires.Value;
+            },
         };
 
         try

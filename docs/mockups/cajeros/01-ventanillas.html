@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ventanillas | Banco Chillo</title>
+  <link rel="stylesheet" href="mockups.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="rail" aria-label="Navegación principal">
+      <a class="brand" href="#inicio" aria-label="Banco Chillo, inicio">
+        <span class="brand-mark">BC</span><span class="brand-name">Banco Chillo<span class="brand-sub">OPERACIONES</span></span>
+      </a>
+      <p class="nav-label">Administración</p>
+      <nav class="nav">
+        <a href="#inicio"><span class="nav-icon">⌂</span>Inicio</a>
+        <a href="#agencias"><span class="nav-icon">▦</span>Agencias</a>
+        <a href="01-ventanillas.html" aria-current="page"><span class="nav-icon">▤</span>Ventanillas</a>
+        <a href="#cajeros"><span class="nav-icon">◉</span>Cajeros</a>
+        <a href="#auditoria"><span class="nav-icon">≡</span>Auditoría</a>
+      </nav>
+      <div class="rail-footer">Entorno de demostración<br>Datos ficticios</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="crumb">Administración <span aria-hidden="true">/</span> Cajeros <span aria-hidden="true">/</span> Ventanillas</div>
+        <div class="user"><span>Jostin Demo</span><span class="avatar" aria-hidden="true">JD</span></div>
+      </header>
+      <section class="content">
+        <div class="heading">
+          <div>
+            <p class="eyebrow">Operaciones / Cajeros</p>
+            <h1>Ventanillas</h1>
+            <p class="subtitle">Administra puestos de atención por agencia.</p>
+          </div>
+          <div class="actions">
+            <button class="button button-primary" type="button"><span aria-hidden="true">+</span> Nueva ventanilla</button>
+          </div>
+        </div>
+
+        <div class="summary" aria-label="Resumen de ventanillas">
+          <div class="summary-item"><span>Total ventanillas</span><strong>05</strong></div>
+          <div class="summary-item"><span>Disponibles</span><strong>04</strong></div>
+          <div class="summary-item"><span>Ocupadas</span><strong>01</strong></div>
+        </div>
+
+        <div class="filters" role="search">
+          <label class="eyebrow" for="agency" style="margin:0">Agencia</label>
+          <select class="field filter-select" id="agency" aria-label="Seleccionar agencia">
+            <option>AG-001 · Agencia Matriz Los Chillos</option>
+            <option>AG-002 · Agencia Valle Centro</option>
+          </select>
+          <input class="field search" type="search" placeholder="Buscar por número o tipo" aria-label="Buscar ventanillas">
+          <select class="field filter-select" aria-label="Filtrar por estado">
+            <option>Todos los estados</option><option>Disponible</option><option>Ocupada</option><option>Inactiva</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Número</th><th>Tipo</th><th>Estado</th><th>Cajero asignado</th><th>Acciones</th></tr></thead>
+            <tbody>
+              <tr><td><span class="number">01</span><span class="subline">AG-001</span></td><td>GENERAL</td><td><span class="badge badge-available">DISPONIBLE</span></td><td>Sin asignar</td><td><div class="row-actions"><button class="icon-button" type="button" title="Editar tipo" aria-label="Editar tipo de ventanilla 1">✎</button><button class="icon-button" type="button" title="Desactivar" aria-label="Desactivar ventanilla 1">⊘</button></div></td></tr>
+              <tr><td><span class="number">02</span><span class="subline">AG-001</span></td><td>PREFERENCIAL</td><td><span class="badge badge-busy">OCUPADA</span></td><td>Cajero Demo Uno</td><td><div class="row-actions"><button class="icon-button" type="button" title="Editar tipo" aria-label="Editar tipo de ventanilla 2">✎</button><button class="icon-button" type="button" title="Desactivar" aria-label="Desactivar ventanilla 2" disabled>⊘</button></div></td></tr>
+              <tr><td><span class="number">03</span><span class="subline">AG-001</span></td><td>GENERAL</td><td><span class="badge badge-available">DISPONIBLE</span></td><td>Sin asignar</td><td><div class="row-actions"><button class="icon-button" type="button" title="Editar tipo" aria-label="Editar tipo de ventanilla 3">✎</button><button class="icon-button" type="button" title="Desactivar" aria-label="Desactivar ventanilla 3">⊘</button></div></td></tr>
+              <tr><td><span class="number">04</span><span class="subline">AG-001</span></td><td>EMPRESARIAL</td><td><span class="badge badge-available">DISPONIBLE</span></td><td>Sin asignar</td><td><div class="row-actions"><button class="icon-button" type="button" title="Editar tipo" aria-label="Editar tipo de ventanilla 4">✎</button><button class="icon-button" type="button" title="Desactivar" aria-label="Desactivar ventanilla 4">⊘</button></div></td></tr>
+              <tr><td><span class="number">05</span><span class="subline">AG-001</span></td><td>GENERAL</td><td><span class="badge badge-inactive">INACTIVA</span></td><td>Sin asignar</td><td><div class="row-actions"><button class="icon-button" type="button" title="Editar tipo" aria-label="Editar tipo de ventanilla 5" disabled>✎</button><button class="icon-button" type="button" title="Desactivada" aria-label="Ventanilla 5 inactiva" disabled>⊘</button></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <nav class="mobile-nav" aria-label="Navegación móvil"><a href="#inicio">⌂<span>Inicio</span></a><a href="#agencias">▦<span>Agencias</span></a><a href="01-ventanillas.html" aria-current="page">▤<span>Ventanillas</span></a><a href="#cajeros">◉<span>Cajeros</span></a></nav>
+</body>
+</html>

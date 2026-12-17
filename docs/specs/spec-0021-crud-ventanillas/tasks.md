@@ -11,6 +11,6 @@
 - [x] **T2:** Implementar entidad, estados, tipos, comandos, consultas y validadores.
 - [x] **T3:** Configurar persistencia EF y exponer endpoints con autorización.
 - [x] **T4:** Agregar pruebas para los escenarios obligatorios y baja lógica.
-- [ ] **T5:** Crear mockups locales de lista de ventanillas y apertura de caja.
-- [ ] **T6:** Ejecutar build, tests y revisión final del diff.
+- [x] **T5:** Crear mockups locales de lista de ventanillas y apertura de caja.
+- [x] **T6:** Ejecutar build, tests y revisión visual en escritorio y móvil.
 - [ ] **T7:** Publicar PR hacia `develop` y solicitar revisión.

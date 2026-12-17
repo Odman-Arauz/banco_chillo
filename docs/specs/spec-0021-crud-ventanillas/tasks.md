@@ -13,4 +13,4 @@
 - [x] **T4:** Agregar pruebas para los escenarios obligatorios y baja lógica.
 - [x] **T5:** Crear mockups locales de lista de ventanillas y apertura de caja.
 - [x] **T6:** Ejecutar build, tests y revisión visual en escritorio y móvil.
-- [ ] **T7:** Publicar PR hacia `develop` y solicitar revisión.
+- [x] **T7:** Publicar PR #73 hacia `develop` y solicitar revisión cruzada a Josué.

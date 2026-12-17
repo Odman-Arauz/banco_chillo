@@ -28,3 +28,41 @@ INSERT INTO cajeros_bc.limites_operacion (rol, tipo, monto_maximo) VALUES
 ('ROLE_SUPERVISOR_CAJA', 'DEPOSITO', 50000.00)
 ON CONFLICT (rol, tipo) DO NOTHING;
 
+-- Catálogo USD de billetes y monedas para apertura y arqueo.
+INSERT INTO cajeros_bc.denominaciones (tipo, valor) VALUES
+('BILLETE', 100.00),
+('BILLETE', 50.00),
+('BILLETE', 20.00),
+('BILLETE', 10.00),
+('BILLETE', 5.00),
+('BILLETE', 1.00),
+('MONEDA', 1.00),
+('MONEDA', 0.50),
+('MONEDA', 0.25),
+('MONEDA', 0.10),
+('MONEDA', 0.05),
+('MONEDA', 0.01)
+ON CONFLICT (tipo, valor) DO NOTHING;
+
+-- Ventanillas ficticias para las dos agencias de demostración.
+INSERT INTO cajeros_bc.ventanillas (agencia_id, numero_ventanilla, tipo)
+SELECT agencias.id, ventanillas.numero_ventanilla, 'GENERAL'
+FROM (VALUES
+	('AG-001', 1),
+	('AG-001', 2),
+	('AG-001', 3),
+	('AG-002', 1),
+	('AG-002', 2)
+) AS ventanillas(codigo_agencia, numero_ventanilla)
+JOIN cajeros_bc.agencias AS agencias ON agencias.codigo = ventanillas.codigo_agencia
+ON CONFLICT (agencia_id, numero_ventanilla) DO NOTHING;
+
+-- Productos de crédito de ejemplo para desarrollo y pruebas.
+INSERT INTO creditos_bc.productos_credito
+	(codigo, nombre, tasa_anual, monto_minimo, monto_maximo, plazo_minimo_meses, plazo_maximo_meses)
+VALUES
+	('CONSUMO', 'Consumo', 16.5000, 500.00, 20000.00, 6, 60),
+	('MICROCREDITO', 'Microcrédito', 20.0000, 100.00, 10000.00, 3, 36),
+	('EMERGENTE', 'Emergente', 14.5000, 100.00, 3000.00, 1, 12)
+ON CONFLICT (codigo) DO NOTHING;
+

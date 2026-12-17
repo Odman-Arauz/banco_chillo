@@ -36,7 +36,8 @@ idempotente. Las transferencias quedan fuera de esta entrega.
 - **RN-049.4:** Solo `ROLE_SERVICIO` puede registrar movimientos. Los roles humanos no pueden alterar saldos
   directamente.
 - **RN-049.5:** El importe debe ser positivo y tener como máximo dos decimales. No se redondean importes en silencio.
-- **RN-049.6:** Ante una concurrencia optimista se vuelve a leer la cuenta y se reintenta hasta tres veces.
+- **RN-049.6:** El registro bloquea la fila de la cuenta dentro de una transacción. `version` permanece como token de
+  concurrencia; ante `DbUpdateConcurrencyException` se vuelve a leer y se reintenta hasta tres veces.
 - **RN-049.7:** Las cuentas abiertas por API reciben números consecutivos desde `2200000100`; los números y saldos
   de las semillas existentes se conservan.
 

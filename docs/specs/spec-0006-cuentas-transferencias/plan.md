@@ -32,8 +32,9 @@ de cuenta.
 ### Infrastructure — `src/services/cuentas/BancoChillo.Cuentas.Infrastructure`
 
 - DbContext y mapeos EF Core para las tablas propias de `cuentas_bc`.
-- Repositorio EF Core: lectura de socio/tipo/cuenta, asignación de número, guardado de cuenta y movimiento en un solo
-  `SaveChangesAsync`, y clasificación explícita de conflictos de concurrencia e idempotencia.
+- Repositorio EF Core: lectura de socio/tipo/cuenta, asignación de número, bloqueo de la fila durante el movimiento,
+  guardado de cuenta y movimiento en un solo `SaveChangesAsync`, y clasificación explícita de conflictos de
+  concurrencia e idempotencia.
 - Registro de DbContext, repositorio y health check en `DependencyInjection.cs`.
 
 ### Api — `src/services/cuentas/BancoChillo.Cuentas.Api`

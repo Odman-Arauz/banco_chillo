@@ -80,6 +80,41 @@ public sealed class RepositorioCuentasEnMemoria : ICuentaRepositorio
     public Task<Cuenta?> ObtenerPorNumeroAsync(string numero, CancellationToken ct) =>
         Task.FromResult<Cuenta?>(null);
 
+    public Task<Cuenta?> ObtenerParaMovimientoAsync(string numero, CancellationToken ct) =>
+        Task.FromResult<Cuenta?>(null);
+
+    public Task<Cuenta?> ObtenerDetallePorNumeroAsync(string numero, CancellationToken ct) =>
+        Task.FromResult<Cuenta?>(null);
+
+    public Task<TipoCuenta?> ObtenerTipoCuentaAsync(int id, CancellationToken ct) =>
+        Task.FromResult<TipoCuenta?>(null);
+
+    public Task<string> ObtenerSiguienteNumeroAsync(CancellationToken ct) =>
+        Task.FromResult("2200000100");
+
+    public Task<Movimiento?> ObtenerMovimientoPorOperacionAsync(
+        Guid cuentaId,
+        Guid idOperacionOrigen,
+        string tipo,
+        CancellationToken ct) =>
+        Task.FromResult<Movimiento?>(null);
+
     public Task<bool> TieneCuentasActivasAsync(Guid socioId, CancellationToken ct) =>
         Task.FromResult(TieneCuentaActiva);
+
+    public void Agregar(Cuenta cuenta)
+    {
+    }
+
+    public void Agregar(Movimiento movimiento)
+    {
+    }
+
+    public Task GuardarCambiosAsync(CancellationToken ct) => Task.CompletedTask;
+
+    public Task<ResultadoGuardadoMovimiento> GuardarMovimientoAsync(CancellationToken ct) =>
+        Task.FromResult(ResultadoGuardadoMovimiento.Guardado);
+
+    public Task<T> EjecutarConBloqueoAsync<T>(string numero, Func<Task<T>> operacion, CancellationToken ct) =>
+        operacion();
 }

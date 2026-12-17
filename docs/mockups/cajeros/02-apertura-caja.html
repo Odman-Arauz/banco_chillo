@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apertura de caja | Banco Chillo</title>
+  <link rel="stylesheet" href="mockups.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="rail" aria-label="Navegación principal">
+      <a class="brand" href="#inicio" aria-label="Banco Chillo, inicio">
+        <span class="brand-mark">BC</span><span class="brand-name">Banco Chillo<span class="brand-sub">OPERACIONES</span></span>
+      </a>
+      <p class="nav-label">Ventanilla</p>
+      <nav class="nav">
+        <a href="#inicio"><span class="nav-icon">⌂</span>Inicio</a>
+        <a href="01-ventanillas.html"><span class="nav-icon">▤</span>Ventanillas</a>
+        <a href="#sesion" aria-current="page"><span class="nav-icon">◷</span>Apertura de caja</a>
+        <a href="#deposito"><span class="nav-icon">＋</span>Depósitos</a>
+        <a href="#cierre"><span class="nav-icon">≡</span>Arqueo y cierre</a>
+      </nav>
+      <div class="rail-footer">Entorno de demostración<br>Datos ficticios</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="crumb">Ventanilla <span aria-hidden="true">/</span> Jornada <span aria-hidden="true">/</span> Apertura</div>
+        <div class="user"><span>Cajero Demo Uno</span><span class="avatar" aria-hidden="true">CD</span></div>
+      </header>
+      <section class="content">
+        <div class="heading">
+          <div>
+            <p class="eyebrow">Inicio de jornada</p>
+            <h1>Apertura de caja</h1>
+            <p class="subtitle">Registra el fondo inicial entregado por bóveda.</p>
+          </div>
+          <span class="badge badge-available">SIN SESIÓN ABIERTA</span>
+        </div>
+
+        <section class="panel" aria-labelledby="fondo-title">
+          <div class="panel-head"><h2 id="fondo-title">Datos de la ventanilla</h2><a class="button button-outline" href="01-ventanillas.html">Cambiar ventanilla</a></div>
+          <div class="panel-body">
+            <div class="context-grid">
+              <div class="context"><span>Agencia</span><strong>AG-001 · Matriz Los Chillos</strong></div>
+              <div class="context"><span>Ventanilla</span><strong>01 · GENERAL</strong></div>
+              <div class="context"><span>Cajero</span><strong>Cajero Demo Uno</strong></div>
+            </div>
+            <div class="table-wrap">
+              <table class="denom-table">
+                <thead><tr><th>Denominación</th><th>Valor unitario</th><th>Cantidad</th><th style="text-align:right">Subtotal</th></tr></thead>
+                <tbody>
+                  <tr><td colspan="4" class="section-label">Billetes</td></tr>
+                  <tr data-value="100"><td><span class="denom-value"><span class="swatch"></span>Billete</span></td><td>$100.00</td><td><input class="field quantity" type="number" min="0" step="1" value="3" aria-label="Cantidad de billetes de 100 dólares"></td><td class="subtotal">$300.00</td></tr>
+                  <tr data-value="50"><td><span class="denom-value"><span class="swatch"></span>Billete</span></td><td>$50.00</td><td><input class="field quantity" type="number" min="0" step="1" value="2" aria-label="Cantidad de billetes de 50 dólares"></td><td class="subtotal">$100.00</td></tr>
+                  <tr data-value="20"><td><span class="denom-value"><span class="swatch"></span>Billete</span></td><td>$20.00</td><td><input class="field quantity" type="number" min="0" step="1" value="3" aria-label="Cantidad de billetes de 20 dólares"></td><td class="subtotal">$60.00</td></tr>
+                  <tr data-value="10"><td><span class="denom-value"><span class="swatch"></span>Billete</span></td><td>$10.00</td><td><input class="field quantity" type="number" min="0" step="1" value="2" aria-label="Cantidad de billetes de 10 dólares"></td><td class="subtotal">$20.00</td></tr>
+                  <tr data-value="5"><td><span class="denom-value"><span class="swatch"></span>Billete</span></td><td>$5.00</td><td><input class="field quantity" type="number" min="0" step="1" value="2" aria-label="Cantidad de billetes de 5 dólares"></td><td class="subtotal">$10.00</td></tr>
+                  <tr data-value="1"><td><span class="denom-value"><span class="swatch"></span>Billete</span></td><td>$1.00</td><td><input class="field quantity" type="number" min="0" step="1" value="5" aria-label="Cantidad de billetes de 1 dólar"></td><td class="subtotal">$5.00</td></tr>
+                  <tr><td colspan="4" class="section-label">Monedas</td></tr>
+                  <tr data-value="1"><td><span class="denom-value"><span class="swatch swatch-coin"></span>Moneda</span></td><td>$1.00</td><td><input class="field quantity" type="number" min="0" step="1" value="2" aria-label="Cantidad de monedas de 1 dólar"></td><td class="subtotal">$2.00</td></tr>
+                  <tr data-value="0.5"><td><span class="denom-value"><span class="swatch swatch-coin"></span>Moneda</span></td><td>$0.50</td><td><input class="field quantity" type="number" min="0" step="1" value="2" aria-label="Cantidad de monedas de 50 centavos"></td><td class="subtotal">$1.00</td></tr>
+                  <tr data-value="0.25"><td><span class="denom-value"><span class="swatch swatch-coin"></span>Moneda</span></td><td>$0.25</td><td><input class="field quantity" type="number" min="0" step="1" value="4" aria-label="Cantidad de monedas de 25 centavos"></td><td class="subtotal">$1.00</td></tr>
+                  <tr data-value="0.1"><td><span class="denom-value"><span class="swatch swatch-coin"></span>Moneda</span></td><td>$0.10</td><td><input class="field quantity" type="number" min="0" step="1" value="5" aria-label="Cantidad de monedas de 10 centavos"></td><td class="subtotal">$0.50</td></tr>
+                  <tr data-value="0.05"><td><span class="denom-value"><span class="swatch swatch-coin"></span>Moneda</span></td><td>$0.05</td><td><input class="field quantity" type="number" min="0" step="1" value="6" aria-label="Cantidad de monedas de 5 centavos"></td><td class="subtotal">$0.30</td></tr>
+                  <tr data-value="0.01"><td><span class="denom-value"><span class="swatch swatch-coin"></span>Moneda</span></td><td>$0.01</td><td><input class="field quantity" type="number" min="0" step="1" value="20" aria-label="Cantidad de monedas de 1 centavo"></td><td class="subtotal">$0.20</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="notice">Verifica el efectivo recibido y el total antes de confirmar la apertura.</p>
+          </div>
+          <div class="denom-total"><span>Fondo inicial declarado</span><strong id="grand-total">$500.00</strong></div>
+          <footer class="page-footer">
+            <small>El desglose se conservará como registro inmutable.</small>
+            <div class="actions"><a class="button button-outline" href="01-ventanillas.html">Cancelar</a><button class="button button-primary" type="button">Confirmar apertura</button></div>
+          </footer>
+        </section>
+      </section>
+    </main>
+  </div>
+  <nav class="mobile-nav" aria-label="Navegación móvil"><a href="#inicio">⌂<span>Inicio</span></a><a href="01-ventanillas.html">▤<span>Puestos</span></a><a href="#sesion" aria-current="page">◷<span>Apertura</span></a><a href="#cierre">≡<span>Cierre</span></a></nav>
+  <script>
+    const formatUsd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+    const rows = [...document.querySelectorAll("tr[data-value]")];
+    const recalculate = () => {
+      let total = 0;
+      for (const row of rows) {
+        const quantity = Math.max(0, Number(row.querySelector(".quantity").value) || 0);
+        const subtotal = Math.round(Number(row.dataset.value) * quantity * 100) / 100;
+        row.querySelector(".subtotal").textContent = formatUsd.format(subtotal);
+        total = Math.round((total + subtotal) * 100) / 100;
+      }
+      document.querySelector("#grand-total").textContent = formatUsd.format(total);
+    };
+    document.querySelectorAll(".quantity").forEach((input) => input.addEventListener("input", recalculate));
+    recalculate();
+  </script>
+</body>
+</html>

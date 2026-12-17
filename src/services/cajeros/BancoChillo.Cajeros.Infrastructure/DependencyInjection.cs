@@ -1,4 +1,5 @@
 using BancoChillo.Cajeros.Domain.Agencias;
+using BancoChillo.Cajeros.Domain.Ventanillas;
 using BancoChillo.Cajeros.Infrastructure.Persistencia;
 using BancoChillo.Cajeros.Infrastructure.Persistencia.Repositorios;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,7 @@ public static class DependencyInjection
             .UseSnakeCaseNamingConvention());
 
         services.AddScoped<IAgenciaRepositorio, AgenciaRepositorio>();
+        services.AddScoped<IVentanillaRepositorio, VentanillaRepositorio>();
 
         services.AddHealthChecks().AddDbContextCheck<CajerosDbContext>("postgres");
 

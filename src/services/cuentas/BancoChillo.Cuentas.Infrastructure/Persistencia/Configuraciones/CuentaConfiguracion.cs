@@ -18,8 +18,26 @@ public sealed class CuentaConfiguracion : IEntityTypeConfiguration<Cuenta>
         builder.Property(x => x.Estado).HasMaxLength(20).IsRequired();
         // Control de concurrencia optimista: dos operaciones simultáneas no pueden pisarse el saldo.
         builder.Property(x => x.Version).IsConcurrencyToken();
-        builder.HasOne<Socio>().WithMany().HasForeignKey(x => x.SocioId);
+        builder.HasOne(x => x.Socio).WithMany().HasForeignKey(x => x.SocioId);
         builder.HasOne(x => x.TipoCuenta).WithMany().HasForeignKey(x => x.TipoCuentaId);
+    }
+
+    public sealed class MovimientoConfiguracion : IEntityTypeConfiguration<Movimiento>
+    {
+        public void Configure(EntityTypeBuilder<Movimiento> builder)
+        {
+            builder.ToTable("movimientos");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Tipo).HasMaxLength(10).IsRequired();
+            builder.Property(x => x.Monto).HasPrecision(14, 2).IsRequired();
+            builder.Property(x => x.SaldoResultante).HasPrecision(14, 2).IsRequired();
+            builder.Property(x => x.Referencia).HasMaxLength(100).IsRequired();
+            builder.Property(x => x.Origen).HasMaxLength(20).IsRequired();
+            builder.HasIndex(x => new { x.CuentaId, x.IdOperacionOrigen, x.Tipo })
+                .IsUnique()
+                .HasFilter("id_operacion_origen IS NOT NULL")
+                .HasDatabaseName("ux_movimientos_idempotencia");
+        }
     }
 }
 

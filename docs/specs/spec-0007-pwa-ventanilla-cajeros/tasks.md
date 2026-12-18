@@ -16,7 +16,7 @@
 - [x] **T8:** Escribir y ejecutar pruebas Jest (`leerRoles`, `GuardRol`, interceptor `401`, lista de agencias).
 - [x] **T9:** Validar `npm run lint`, `npm run typecheck`, `npm test` y `npm run build`.
 - [ ] **T10:** Verificar despliegue manual en Vercel (`npx vercel --prod` con cuenta común, sin vista previa en PR) y PWA instalable.
-- [ ] **T11 (Issue #50):** Corregir `api.ts` (`ErrorApi`, `204`, `claveIdempotencia`) y `sesion.ts` (`accessToken` + `refreshToken`, renovación compartida ante 401).
-- [ ] **T12 (Issue #50):** Implementar login real (`LoginScreen`), segundo factor (`VerificarMfaScreen`, `ActivarMfaScreen`) y `__DEV__` para selector de desarrollo.
-- [ ] **T13 (Issue #50):** Implementar apertura de caja con denominaciones, total en centavos enteros, sesión activa y confirmación (`AperturaCajaScreen`).
-- [ ] **T14 (Issue #50):** Validar accesibilidad WCAG 2.2 AA y >= 8 pruebas Jest en verde (`npm run lint`, `npm run typecheck`, `npm test`, `npm run build`).
+- [x] **T11 (Issue #50):** Corregir `api.ts` (`ErrorApi`, `204`, `claveIdempotencia`) y `sesion.ts` (`accessToken` + `refreshToken`, renovación compartida ante 401).
+- [x] **T12 (Issue #50):** Implementar login real (`LoginScreen`), segundo factor (`VerificarMfaScreen`, `ActivarMfaScreen`) y `__DEV__` para selector de desarrollo.
+- [x] **T13 (Issue #50):** Implementar apertura de caja con denominaciones, total en centavos enteros, sesión activa y confirmación (`AperturaCajaScreen`).
+- [x] **T14 (Issue #50):** Validar accesibilidad WCAG 2.2 AA y >= 8 pruebas Jest en verde (`npm run lint`, `npm run typecheck`, `npm test`, `npm run build`).

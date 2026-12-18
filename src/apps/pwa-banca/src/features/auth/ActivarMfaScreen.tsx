@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -30,33 +30,38 @@ export function ActivarMfaScreen({ alNavegar }: ActivarMfaScreenProps) {
   const [activado, setActivado] = useState(false);
   const [errorCampo, setErrorCampo] = useState<string | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
-  const inputCodigoRef = useRef<TextInput>(null);
+  const inputCodigoRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const roles = useSesionStore((s) => s.roles);
 
-  const iniciarActivacion = useCallback(async () => {
-    setCargandoSecreto(true);
-    setErrorGeneral(null);
-    setActivado(false);
-    try {
-      const resultado = await apiFetch<MfaActivacionDto>('/auth/mfa/activar', {
-        method: 'POST',
-      });
-      setDatosMfa(resultado);
-    } catch (err) {
-      const mensaje =
-        err instanceof ErrorApi
-          ? err.mensaje
-          : 'No se pudo generar la clave para tu aplicación de autenticación.';
-      setErrorGeneral(mensaje);
-    } finally {
-      setCargandoSecreto(false);
-    }
-  }, []);
-
   useEffect(() => {
-    iniciarActivacion();
-  }, [iniciarActivacion]);
+    let activo = true;
+    apiFetch<MfaActivacionDto>('/auth/mfa/activar', { method: 'POST' })
+      .then((resultado) => {
+        if (activo) {
+          setDatosMfa(resultado);
+          setErrorGeneral(null);
+        }
+      })
+      .catch((err) => {
+        if (activo) {
+          const mensaje =
+            err instanceof ErrorApi
+              ? err.mensaje
+              : 'No se pudo generar la clave para tu aplicación de autenticación.';
+          setErrorGeneral(mensaje);
+        }
+      })
+      .finally(() => {
+        if (activo) {
+          setCargandoSecreto(false);
+        }
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, []);
 
   const manejarConfirmar = async () => {
     setErrorCampo(null);

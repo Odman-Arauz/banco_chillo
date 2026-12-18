@@ -33,7 +33,7 @@ export function VerificarMfaScreen({
   const [cargando, setCargando] = useState(false);
   const [errorCampo, setErrorCampo] = useState<string | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
-  const inputCodigoRef = useRef<TextInput>(null);
+  const inputCodigoRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const iniciarSesion = useSesionStore((s) => s.iniciarSesion);
 

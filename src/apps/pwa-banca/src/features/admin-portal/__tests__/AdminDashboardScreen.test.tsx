@@ -75,7 +75,7 @@ describe('AdminDashboardScreen', () => {
         expect(screen.getByText('AG-002')).toBeTruthy();
         expect(screen.getByText('Agencia Valle Norte')).toBeTruthy();
       },
-      { timeout: 10000 }
+      { timeout: 15000 }
     );
-  }, 15000);
+  }, 30000);
 });

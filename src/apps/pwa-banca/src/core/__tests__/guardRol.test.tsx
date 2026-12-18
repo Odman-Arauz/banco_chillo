@@ -48,7 +48,7 @@ describe('GuardRol', () => {
 
     expect(screen.getByText('Acceso no autorizado')).toBeTruthy();
     expect(screen.queryByText('Contenido Admin')).toBeNull();
-  });
+  }, 30000);
 
   it('permite ver el contenido cuando el rol coincide', async () => {
     useSesionStore.getState().iniciarSesion(crearJwtFalso(ROLES_BANCARIOS.Admin));

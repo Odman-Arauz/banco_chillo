@@ -82,39 +82,68 @@ export function AperturaCajaScreen({
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
   const [avisoAtajo, setAvisoAtajo] = useState<string | null>(null);
 
-  const inputVentanillaRef = useRef<TextInput>(null);
+  const inputVentanillaRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  const consultarEstadoInicial = useCallback(async () => {
+    try {
+      const sesion = await apiFetch<SesionCajaDto>('/cajeros/sesiones/activa');
+      return { sesion, listaDenominaciones: [] as DenominacionDto[] };
+    } catch (err) {
+      if (err instanceof ErrorApi && err.estado === 404) {
+        const lista = await apiFetch<DenominacionDto[]>('/cajeros/denominaciones');
+        return {
+          sesion: null,
+          listaDenominaciones: Array.isArray(lista) ? lista : [],
+        };
+      }
+      throw err;
+    }
+  }, []);
 
   const cargarEstadoCaja = useCallback(async () => {
     setCargando(true);
     setErrorCarga(null);
     setErrorEnvio(null);
     try {
-      const sesion = await apiFetch<SesionCajaDto>('/cajeros/sesiones/activa');
+      const { sesion, listaDenominaciones } = await consultarEstadoInicial();
       setSesionActiva(sesion);
+      setDenominaciones(listaDenominaciones);
     } catch (err) {
-      if (err instanceof ErrorApi && err.estado === 404) {
-        setSesionActiva(null);
-        try {
-          const lista = await apiFetch<DenominacionDto[]>('/cajeros/denominaciones');
-          setDenominaciones(Array.isArray(lista) ? lista : []);
-        } catch (errDen) {
-          setErrorCarga(
-            errDen instanceof Error ? errDen.message : 'No se pudieron cargar las denominaciones.'
-          );
-        }
-      } else {
-        setErrorCarga(
-          err instanceof Error ? err.message : 'No se pudo consultar el estado de la caja.'
-        );
-      }
+      setErrorCarga(
+        err instanceof Error ? err.message : 'No se pudo consultar el estado de la caja.'
+      );
     } finally {
       setCargando(false);
     }
-  }, []);
+  }, [consultarEstadoInicial]);
 
   useEffect(() => {
-    cargarEstadoCaja();
-  }, [cargarEstadoCaja]);
+    let activo = true;
+    consultarEstadoInicial()
+      .then(({ sesion, listaDenominaciones }) => {
+        if (activo) {
+          setSesionActiva(sesion);
+          setDenominaciones(listaDenominaciones);
+          setErrorCarga(null);
+        }
+      })
+      .catch((err) => {
+        if (activo) {
+          setErrorCarga(
+            err instanceof Error ? err.message : 'No se pudo consultar el estado de la caja.'
+          );
+        }
+      })
+      .finally(() => {
+        if (activo) {
+          setCargando(false);
+        }
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [consultarEstadoInicial]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {

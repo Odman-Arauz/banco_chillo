@@ -51,8 +51,8 @@ export function LoginScreen({ alNavegar, alRequerirMfa }: LoginScreenProps) {
   const [errorClave, setErrorClave] = useState<string | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
 
-  const inputIdentificacionRef = useRef<TextInput>(null);
-  const inputClaveRef = useRef<TextInput>(null);
+  const inputIdentificacionRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const inputClaveRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const iniciarSesion = useSesionStore((s) => s.iniciarSesion);
   const mostrarModoDesarrollo = typeof __DEV__ !== 'undefined' && __DEV__;

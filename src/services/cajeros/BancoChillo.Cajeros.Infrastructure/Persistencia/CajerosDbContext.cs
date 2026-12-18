@@ -1,4 +1,5 @@
 using BancoChillo.Cajeros.Domain.Agencias;
+using BancoChillo.BuildingBlocks.Mensajeria;
 using Microsoft.EntityFrameworkCore;
 
 namespace BancoChillo.Cajeros.Infrastructure.Persistencia;
@@ -17,5 +18,6 @@ public sealed class CajerosDbContext(DbContextOptions<CajerosDbContext> options)
     {
         modelBuilder.HasDefaultSchema(Esquema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CajerosDbContext).Assembly);
+        modelBuilder.AplicarOutbox(); // cajeros_bc.outbox_mensajes (database/schema/03-cajeros/08-outbox.sql)
     }
 }

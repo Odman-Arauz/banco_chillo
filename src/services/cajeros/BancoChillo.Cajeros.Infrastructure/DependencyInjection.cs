@@ -1,3 +1,4 @@
+using BancoChillo.BuildingBlocks.Mensajeria;
 using BancoChillo.Cajeros.Domain.Agencias;
 using BancoChillo.Cajeros.Infrastructure.Persistencia;
 using BancoChillo.Cajeros.Infrastructure.Persistencia.Repositorios;
@@ -23,6 +24,9 @@ public static class DependencyInjection
         services.AddScoped<IAgenciaRepositorio, AgenciaRepositorio>();
 
         services.AddHealthChecks().AddDbContextCheck<CajerosDbContext>("postgres");
+
+        // Eventos con Outbox (Issue #45, ADR-0009): IPublicadorEventos.Encolar + envío en segundo plano a RabbitMQ.
+        services.AgregarMensajeria<CajerosDbContext>(configuracion);
 
         return services;
     }

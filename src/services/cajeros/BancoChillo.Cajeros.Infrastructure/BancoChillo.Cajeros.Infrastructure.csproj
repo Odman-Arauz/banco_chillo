@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\BancoChillo.Cajeros.Application\BancoChillo.Cajeros.Application.csproj" />
     <ProjectReference Include="..\..\..\building-blocks\BancoChillo.BuildingBlocks.Infrastructure\BancoChillo.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\building-blocks\BancoChillo.BuildingBlocks.Mensajeria\BancoChillo.BuildingBlocks.Mensajeria.csproj" />
   </ItemGroup>
 
   <ItemGroup>

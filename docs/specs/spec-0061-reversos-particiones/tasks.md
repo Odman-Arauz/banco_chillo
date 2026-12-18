@@ -10,4 +10,4 @@
 - [x] Añadir pruebas de evento repetido y alteración en el segundo lote.
 - [ ] Probar scripts SQL dos veces y validar conteo de datos: Docker/PostgreSQL local no respondió; no se modificó ni borró la base existente.
 - [x] Ejecutar build y pruebas .NET; revisar diff limitado al Issue #61.
-- [ ] Subir el PR dependiente, documentar validación y explicar en Parte 8 por qué no existe PUT.
+- [x] Abrir PR #81 dependiente de #79, documentar validación y explicar en Parte 8 por qué no existe PUT. CI/Gitleaks no se disparó porque la base es una rama feature y los workflows filtran a `main`/`develop`.

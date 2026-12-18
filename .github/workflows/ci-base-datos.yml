@@ -1,0 +1,127 @@
+name: CI Base de Datos
+
+# Integración Continua de los scripts SQL (Issue #45).
+# En la semana 5 dos PR crearon la misma tabla con columnas distintas: la CI salió en verde
+# y la base no arrancaba. Este workflow ejecuta TODOS los scripts sobre un PostgreSQL limpio,
+# igual que database/docker-init/00-ejecutar-scripts.sh, y falla si alguno da error.
+#
+# Comprueba tres cosas:
+#   1. database/schema/** y luego database/seeds/** corren en orden alfabético sin errores.
+#   2. Una segunda pasada también corre sin errores (los scripts son idempotentes).
+#   3. Las tablas inmutables (append-only) rechazan DELETE.
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'database/**'
+      - '.github/workflows/ci-base-datos.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'database/**'
+      - '.github/workflows/ci-base-datos.yml'
+
+jobs:
+  base-datos:
+    name: Base de datos
+    runs-on: ubuntu-latest
+
+    # Base temporal: se crea para este job y se destruye al terminar.
+    # La clave es solo para este contenedor efímero de CI; no es un secreto.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: banco_ci
+          POSTGRES_PASSWORD: solo_ci
+          POSTGRES_DB: banco_chillo_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U banco_ci -d banco_chillo_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: banco_ci
+      PGPASSWORD: solo_ci
+      PGDATABASE: banco_chillo_ci
+      LC_ALL: C  # orden alfabético igual en todas las máquinas
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Verificar cliente psql
+        run: |
+          command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          psql --version
+
+      - name: Primera pasada (schema y luego seeds)
+        env:
+          PGOPTIONS: '-c client_min_messages=warning'  # oculta los avisos "already exists, skipping"
+        run: |
+          for archivo in $(find database/schema -name '*.sql' | sort) $(find database/seeds -name '*.sql' | sort); do
+            echo ">> $archivo"
+            psql -v ON_ERROR_STOP=1 -q -f "$archivo"
+          done
+
+      - name: Segunda pasada (idempotencia)
+        env:
+          PGOPTIONS: '-c client_min_messages=warning'
+        run: |
+          for archivo in $(find database/schema -name '*.sql' | sort) $(find database/seeds -name '*.sql' | sort); do
+            echo ">> $archivo"
+            psql -v ON_ERROR_STOP=1 -q -f "$archivo"
+          done
+
+      - name: Las tablas inmutables rechazan DELETE
+        # Para cada tabla se exige:
+        #   a) un trigger BEFORE DELETE activo (protege aunque la tabla esté vacía), y
+        #   b) que un DELETE real no borre ninguna fila.
+        # Todo corre en un solo bloque: si algo falla, PostgreSQL deshace lo hecho.
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            tabla TEXT;
+            borradas BIGINT;
+          BEGIN
+            FOREACH tabla IN ARRAY ARRAY[
+              'auth_bc.intentos_acceso',
+              'cuentas_bc.movimientos',
+              'cajeros_bc.operaciones_ventanilla',
+              'auditoria_bc.bitacora_operaciones'
+            ] LOOP
+              -- a) Trigger BEFORE (bit 2) DELETE (bit 8), no interno y no deshabilitado.
+              IF NOT EXISTS (
+                SELECT 1 FROM pg_trigger
+                WHERE tgrelid = tabla::regclass
+                  AND NOT tgisinternal
+                  AND tgenabled <> 'D'
+                  AND (tgtype & 2) = 2
+                  AND (tgtype & 8) = 8
+              ) THEN
+                RAISE EXCEPTION 'La tabla % no tiene un trigger BEFORE DELETE que la proteja', tabla;
+              END IF;
+
+              -- b) Intentar borrar: debe lanzar error o no borrar nada.
+              borradas := 0;
+              BEGIN
+                EXECUTE format('DELETE FROM %s', tabla);
+                GET DIAGNOSTICS borradas = ROW_COUNT;
+              EXCEPTION WHEN raise_exception THEN
+                RAISE NOTICE 'OK: % rechazó el DELETE (%)', tabla, SQLERRM;
+              END;
+
+              IF borradas > 0 THEN
+                RAISE EXCEPTION 'La tabla % permitió borrar % filas', tabla, borradas;
+              END IF;
+            END LOOP;
+          END $$;
+          SQL
+          echo "Las 4 tablas inmutables están protegidas."

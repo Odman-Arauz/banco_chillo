@@ -348,7 +348,7 @@ Fragmento real de `appsettings.json` (las demás rutas y clusters siguen el mism
   "Cors": {
     "Origenes": [ "http://localhost:8081", "http://localhost:19006" ]
   },
-  "RateLimit": { "GlobalPorMinuto": 100, "LoginPorMinuto": 10 },
+  "RateLimit": { "GlobalPorMinuto": 100, "LoginPorMinuto": 10, "MfaPorMinuto": 10 },
   "SaludAgregada": { "TimeoutSegundos": 3 },
   "ReverseProxy": {
     "Routes": {
@@ -357,6 +357,12 @@ Fragmento real de `appsettings.json` (las demás rutas y clusters siguen el mism
         "Order": -1,
         "RateLimiterPolicy": "login",
         "Match": { "Path": "/api/v1/auth/login", "Methods": [ "POST" ] }
+      },
+      "auth-mfa-verificar": {
+        "ClusterId": "auth",
+        "Order": -1,
+        "RateLimiterPolicy": "mfa",
+        "Match": { "Path": "/api/v1/auth/mfa/verificar", "Methods": [ "POST" ] }
       },
       "auth": {
         "ClusterId": "auth",
@@ -466,7 +472,7 @@ Decisiones cerradas en la planificación de la semana 5 (Issue #18):
 | 2 | Origen del frontend PWA | `http://localhost:8081` en desarrollo (Expo Web) y el dominio de Vercel en producción, configurado en el arreglo `Cors:Origenes` (no en `Cors:FrontendOrigin`) (en Render: variable `Cors__Origenes__0`). |
 | 3 | Rate limiting distribuido con Redis | **No por ahora.** El límite queda en memoria (una sola instancia en Render). Redis queda como trabajo futuro. |
 | 4 | IP detrás de proxy/balanceador | Se configura `ForwardedHeaders` (`X-Forwarded-For` y `X-Forwarded-Proto`) con `ForwardLimit = 1`, así se toma la IP que agrega el proxy de Render. |
-| 5 | Límite especial para el login | **Sí:** política `login` de 10 peticiones por minuto por IP solo en `POST /api/v1/auth/login` (ruta `auth-login` con `"RateLimiterPolicy": "login"` y `Order: -1`; en YARP un `Order` menor tiene más prioridad, así gana sobre la ruta general de auth). El límite global de 100/min se mantiene. La petición 11 devuelve `429` con cabecera `Retry-After: 60`. |
+| 5 | Límite especial para el login | **Sí:** política `login` de 10 peticiones por minuto por IP solo en `POST /api/v1/auth/login` (ruta `auth-login` con `"RateLimiterPolicy": "login"` y `Order: -1`; en YARP un `Order` menor tiene más prioridad, así gana sobre la ruta general de auth). El límite global de 100/min se mantiene. La petición 11 devuelve `429` con cabecera `Retry-After: 60`. **Ampliación (Issue #44, pedido en #45):** política `mfa` igual, de 10 por minuto por IP, en `POST /api/v1/auth/mfa/verificar` (ruta `auth-mfa-verificar`), con **contador propio**: fallar códigos MFA no consume los intentos de login. |
 | 6 | Rutas | Una por servicio con el patrón `/api/v1/<servicio>/{**resto}` (7 servicios, ver tabla 9.1). Auditoría sí se expone para las consultas del rol auditor. |
 | 7 | TLS / HTTPS | HTTP en local. En Render el TLS lo termina la plataforma, por eso RF-09 (`UseHttpsRedirection`) no se implementa en el gateway. |
 | 8 | Timeouts | `HttpRequest:ActivityTimeout` de 30 s por cluster. Servicio caído = `502` inmediato; servicio lento = `504` a los 30 s. Ningún caso bloquea las rutas de los demás servicios. |

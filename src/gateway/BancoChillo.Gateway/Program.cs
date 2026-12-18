@@ -40,8 +40,11 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
 // Login:  10 peticiones por minuto por IP, solo para POST /api/v1/auth/login
 //         (ruta "auth-login" con "RateLimiterPolicy": "login" y "Order": -1 en appsettings.json;
 //          en YARP un Order menor = mayor prioridad, así gana sobre la ruta general de auth).
+// MFA:    10 peticiones por minuto por IP, solo para POST /api/v1/auth/mfa/verificar (ruta "auth-mfa-verificar").
+//         Contador propio, separado del de login: fallar códigos MFA no gasta los intentos de login (Issue #44).
 // La petición de login cuenta para los dos límites: primero se revisa el global y luego el de login.
 const string PoliticaLogin = "login";
+const string PoliticaMfa = "mfa";
 
 builder.Services.AddRateLimiter(o =>
 {
@@ -59,6 +62,11 @@ builder.Services.AddRateLimiter(o =>
         RateLimitPartition.GetFixedWindowLimiter(
             IpDelCliente(http),
             _ => VentanaFija(http, "RateLimit:LoginPorMinuto", 10)));
+
+    o.AddPolicy(PoliticaMfa, http =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            IpDelCliente(http),
+            _ => VentanaFija(http, "RateLimit:MfaPorMinuto", 10)));
 
     o.OnRejected = (contexto, _) =>
     {

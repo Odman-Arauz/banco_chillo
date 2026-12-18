@@ -18,12 +18,14 @@ x-dotnet-env: &dotnet-env
   ASPNETCORE_ENVIRONMENT: Development
   ConnectionStrings__BancoChillo: Host=postgres;Port=5432;Database=${POSTGRES_DB:-banco_chillo_dev};Username=${POSTGRES_USER:-banco_admin};Password=${POSTGRES_PASSWORD:-solo_desarrollo_local}
   Jwt__Secreto: ${JWT_SECRETO:-solo-desarrollo-local-clave-jwt-banco-chillo-2026}
+  RabbitMq__Url: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
 
 x-node-env: &node-env
   NODE_ENV: development
   PUERTO: "8080"
   DATABASE_URL: postgres://${POSTGRES_USER:-banco_admin}:${POSTGRES_PASSWORD:-solo_desarrollo_local}@postgres:5432/${POSTGRES_DB:-banco_chillo_dev}
   JWT_SECRETO: ${JWT_SECRETO:-solo-desarrollo-local-clave-jwt-banco-chillo-2026}
+  RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
 
 services:
   # ------------------------- Infraestructura -------------------------
@@ -102,49 +104,63 @@ services:
     build: { context: ., dockerfile: src/services/auth/BancoChillo.Auth.Api/Dockerfile }
     ports: ["5001:8080"]
     environment: *dotnet-env
-    depends_on: { postgres: { condition: service_healthy } }
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
 
   cuentas:
     profiles: ["apps"]
     build: { context: ., dockerfile: src/services/cuentas/BancoChillo.Cuentas.Api/Dockerfile }
     ports: ["5003:8080"]
     environment: *dotnet-env
-    depends_on: { postgres: { condition: service_healthy } }
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
 
   transacciones:
     profiles: ["apps"]
     build: { context: ., dockerfile: src/services/transacciones/BancoChillo.Transacciones.Api/Dockerfile }
     ports: ["5004:8080"]
     environment: *dotnet-env
-    depends_on: { postgres: { condition: service_healthy } }
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
 
   cajeros:
     profiles: ["apps"]
     build: { context: ., dockerfile: src/services/cajeros/BancoChillo.Cajeros.Api/Dockerfile }
     ports: ["5002:8080"]
     environment: *dotnet-env
-    depends_on: { postgres: { condition: service_healthy } }
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
 
   creditos:
     profiles: ["apps"]
     build: { context: ., dockerfile: src/services/creditos/BancoChillo.Creditos.Api/Dockerfile }
     ports: ["5005:8080"]
     environment: *dotnet-env
-    depends_on: { postgres: { condition: service_healthy } }
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
 
   auditoria:
     profiles: ["apps"]
     build: { context: ., dockerfile: src/services/auditoria/BancoChillo.Auditoria.Api/Dockerfile }
     ports: ["5006:8080"]
     environment: *dotnet-env
-    depends_on: { postgres: { condition: service_healthy } }
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
 
   notificaciones:
     profiles: ["apps"]
     build: { context: src/services/notificaciones }
     ports: ["5007:8080"]
     environment: *node-env
-    depends_on: { postgres: { condition: service_healthy } }
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
 
 volumes:
   postgres_data:

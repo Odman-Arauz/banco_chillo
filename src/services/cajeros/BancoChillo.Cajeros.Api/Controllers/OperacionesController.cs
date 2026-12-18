@@ -124,6 +124,32 @@ public sealed class OperacionesController(ISender mediator) : ControllerBase
         return StatusCode(StatusCodes.Status201Created, autorizacion);
     }
 
+    /// <summary>
+    /// Registra un movimiento contrario para corregir una operación sin modificar el asiento original.
+    /// </summary>
+    [HttpPost("{id:guid}/reverso")]
+    [Authorize(Roles = RolesBancarios.SupervisorCaja)]
+    [ProducesResponseType(typeof(ComprobanteOperacionDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<ComprobanteOperacionDto>> Reversar(
+        Guid id,
+        [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
+        [FromBody] ReversarOperacionRequest request,
+        CancellationToken ct)
+    {
+        var comprobante = await mediator.Send(
+            new ReversarOperacionComando(id, request.Motivo, ParsearClaveIdempotencia(idempotencyKey), ObtenerUsuarioId()),
+            ct);
+
+        return StatusCode(StatusCodes.Status201Created, comprobante);
+    }
+
     [HttpGet]
     [Authorize(Roles = RolesBancarios.Cajero + "," + RolesBancarios.SupervisorCaja + "," + RolesBancarios.Administracion)]
     [ProducesResponseType(typeof(OperacionesPaginadasDto), StatusCodes.Status200OK)]
@@ -223,3 +249,5 @@ public sealed record AutorizarRetiroRequest(
     Guid SesionCajaId,
     string NumeroCuenta,
     decimal Monto);
+
+public sealed record ReversarOperacionRequest(string Motivo);

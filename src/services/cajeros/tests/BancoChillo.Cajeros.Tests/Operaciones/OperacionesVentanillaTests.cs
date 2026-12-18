@@ -440,4 +440,198 @@ public sealed class OperacionesVentanillaTests
 
         coincide.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task Reverso_de_deposito_registra_retiro_y_restablece_saldos_sin_alterar_original()
+    {
+        var (repo, cuentas, reloj, depositoHandler, _, _) =
+            CrearEscenario(saldoInicialGaveta: 1000.00m, saldoCuenta: 1000.00m);
+        var original = await depositoHandler.Handle(
+            new RegistrarDepositoComando(SesionId, CuentaDemo, 500.00m, Guid.NewGuid(), CajeroId, null, null),
+            CancellationToken.None);
+        var eventos = new EventosEnMemoria();
+        var reversar = new ReversarOperacionHandler(repo, cuentas, reloj, eventos);
+
+        var comprobante = await reversar.Handle(
+            new ReversarOperacionComando(original.OperacionId, "Depósito ingresado por error", Guid.NewGuid(), SupervisorId),
+            CancellationToken.None);
+
+        comprobante.Tipo.Should().Be(TipoOperacionVentanilla.Retiro);
+        cuentas.SaldoDe(CuentaDemo).Should().Be(1000.00m);
+        CalculadorSaldoGaveta.Calcular(1000.00m, repo.Operaciones).Should().Be(1000.00m);
+        repo.Operaciones.Should().HaveCount(2);
+        repo.Operaciones[0].OperacionReversadaId.Should().BeNull();
+        repo.Operaciones[1].OperacionReversadaId.Should().Be(original.OperacionId);
+        repo.Operaciones[1].MotivoReverso.Should().Be("Depósito ingresado por error");
+        eventos.Eventos.Should().ContainSingle()
+            .Which.RoutingKey.Should().Be("cajeros.operacion.reversada");
+    }
+
+    [Fact]
+    public async Task Reverso_de_retiro_registra_deposito_y_restablece_saldos()
+    {
+        var (repo, cuentas, reloj, _, retiroHandler, _) =
+            CrearEscenario(saldoInicialGaveta: 1000.00m, saldoCuenta: 1500.00m);
+        var original = await retiroHandler.Handle(
+            new RegistrarRetiroComando(SesionId, CuentaDemo, 300.00m, CedulaDemo, Guid.NewGuid(), CajeroId, null, null),
+            CancellationToken.None);
+        var reversar = new ReversarOperacionHandler(repo, cuentas, reloj);
+
+        var comprobante = await reversar.Handle(
+            new ReversarOperacionComando(original.OperacionId, "Retiro confirmado por error", Guid.NewGuid(), SupervisorId),
+            CancellationToken.None);
+
+        comprobante.Tipo.Should().Be(TipoOperacionVentanilla.Deposito);
+        cuentas.SaldoDe(CuentaDemo).Should().Be(1500.00m);
+        CalculadorSaldoGaveta.Calcular(1000.00m, repo.Operaciones).Should().Be(1000.00m);
+        repo.Operaciones.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Operacion_ya_reversada_responde_conflicto_409()
+    {
+        var (repo, cuentas, reloj, depositoHandler, _, _) = CrearEscenario();
+        var original = await depositoHandler.Handle(
+            new RegistrarDepositoComando(SesionId, CuentaDemo, 100.00m, Guid.NewGuid(), CajeroId, null, null),
+            CancellationToken.None);
+        var reversar = new ReversarOperacionHandler(repo, cuentas, reloj);
+        await reversar.Handle(
+            new ReversarOperacionComando(original.OperacionId, "Corrección", Guid.NewGuid(), SupervisorId),
+            CancellationToken.None);
+
+        var accion = () => reversar.Handle(
+            new ReversarOperacionComando(original.OperacionId, "Segunda corrección", Guid.NewGuid(), SupervisorId),
+            CancellationToken.None);
+
+        await accion.Should().ThrowAsync<ExcepcionConflicto>();
+        repo.Operaciones.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task No_se_puede_reversar_un_reverso()
+    {
+        var (repo, cuentas, reloj, depositoHandler, _, _) = CrearEscenario();
+        var original = await depositoHandler.Handle(
+            new RegistrarDepositoComando(SesionId, CuentaDemo, 100.00m, Guid.NewGuid(), CajeroId, null, null),
+            CancellationToken.None);
+        var reversar = new ReversarOperacionHandler(repo, cuentas, reloj);
+        var reverso = await reversar.Handle(
+            new ReversarOperacionComando(original.OperacionId, "Corrección", Guid.NewGuid(), SupervisorId),
+            CancellationToken.None);
+
+        var accion = () => reversar.Handle(
+            new ReversarOperacionComando(reverso.OperacionId, "Reverso de reverso", Guid.NewGuid(), Guid.NewGuid()),
+            CancellationToken.None);
+
+        await accion.Should().ThrowAsync<ExcepcionDominio>().WithMessage("*ya es un reverso*");
+        repo.Operaciones.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task No_se_reversa_con_sesion_cerrada()
+    {
+        var (repo, cuentas, reloj, depositoHandler, _, _) = CrearEscenario();
+        var original = await depositoHandler.Handle(
+            new RegistrarDepositoComando(SesionId, CuentaDemo, 100.00m, Guid.NewGuid(), CajeroId, null, null),
+            CancellationToken.None);
+        repo.AgregarSesion(new SesionCajaOperacion(SesionId, CajeroId, 5000.00m, "CERRADA"));
+        var reversar = new ReversarOperacionHandler(repo, cuentas, reloj);
+
+        var accion = () => reversar.Handle(
+            new ReversarOperacionComando(original.OperacionId, "Caja cerrada", Guid.NewGuid(), SupervisorId),
+            CancellationToken.None);
+
+        await accion.Should().ThrowAsync<ExcepcionDominio>().WithMessage("*ABIERTA*");
+        cuentas.MovimientosAplicados.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Cajero_original_no_puede_autorizar_su_propio_reverso()
+    {
+        var (repo, cuentas, reloj, depositoHandler, _, _) = CrearEscenario();
+        var original = await depositoHandler.Handle(
+            new RegistrarDepositoComando(SesionId, CuentaDemo, 100.00m, Guid.NewGuid(), CajeroId, null, null),
+            CancellationToken.None);
+        var reversar = new ReversarOperacionHandler(repo, cuentas, reloj);
+
+        var accion = () => reversar.Handle(
+            new ReversarOperacionComando(original.OperacionId, "Autorreverso", Guid.NewGuid(), CajeroId),
+            CancellationToken.None);
+
+        await accion.Should().ThrowAsync<ExcepcionAutorizacionRequerida>();
+        cuentas.MovimientosAplicados.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Deposito_no_se_reversa_si_la_cuenta_ya_no_tiene_saldo_suficiente()
+    {
+        var (repo, cuentas, reloj, depositoHandler, _, _) = CrearEscenario(saldoCuenta: 100.00m);
+        var original = await depositoHandler.Handle(
+            new RegistrarDepositoComando(SesionId, CuentaDemo, 80.00m, Guid.NewGuid(), CajeroId, null, null),
+            CancellationToken.None);
+        cuentas.RegistrarCuenta(new CuentaConsultadaDto(
+            CuentaDemo,
+            "ACTIVA",
+            "AHORROS",
+            20.00m,
+            "Socio Demo Uno Prueba Uno",
+            CedulaDemo));
+        var reversar = new ReversarOperacionHandler(repo, cuentas, reloj);
+
+        var accion = () => reversar.Handle(
+            new ReversarOperacionComando(original.OperacionId, "No hay saldo", Guid.NewGuid(), SupervisorId),
+            CancellationToken.None);
+
+        await accion.Should().ThrowAsync<ExcepcionDominio>().WithMessage("*Saldo insuficiente*");
+        cuentas.MovimientosAplicados.Should().Be(1);
+        repo.Operaciones.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Deposito_no_se_reversa_si_la_gaveta_no_tiene_efectivo_suficiente()
+    {
+        var (repo, cuentas, reloj, depositoHandler, retiroHandler, _) =
+            CrearEscenario(saldoInicialGaveta: 1000.00m, saldoCuenta: 5000.00m);
+        var original = await depositoHandler.Handle(
+            new RegistrarDepositoComando(SesionId, CuentaDemo, 500.00m, Guid.NewGuid(), CajeroId, null, null),
+            CancellationToken.None);
+        await retiroHandler.Handle(
+            new RegistrarRetiroComando(SesionId, CuentaDemo, 1200.00m, CedulaDemo, Guid.NewGuid(), CajeroId, null, null),
+            CancellationToken.None);
+        var reversar = new ReversarOperacionHandler(repo, cuentas, reloj);
+
+        var accion = () => reversar.Handle(
+            new ReversarOperacionComando(original.OperacionId, "Efectivo insuficiente", Guid.NewGuid(), SupervisorId),
+            CancellationToken.None);
+
+        await accion.Should().ThrowAsync<ExcepcionDominio>().WithMessage("*gaveta*");
+        cuentas.MovimientosAplicados.Should().Be(2);
+        repo.Operaciones.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Reintento_del_reverso_con_misma_clave_devuelve_el_mismo_comprobante()
+    {
+        var (repo, cuentas, reloj, depositoHandler, _, _) = CrearEscenario();
+        var original = await depositoHandler.Handle(
+            new RegistrarDepositoComando(SesionId, CuentaDemo, 100.00m, Guid.NewGuid(), CajeroId, null, null),
+            CancellationToken.None);
+        var reversar = new ReversarOperacionHandler(repo, cuentas, reloj);
+        var comando = new ReversarOperacionComando(original.OperacionId, "Reintento seguro", Guid.NewGuid(), SupervisorId);
+
+        var primero = await reversar.Handle(comando, CancellationToken.None);
+        var segundo = await reversar.Handle(comando, CancellationToken.None);
+
+        segundo.OperacionId.Should().Be(primero.OperacionId);
+        repo.Operaciones.Should().HaveCount(2);
+        cuentas.MovimientosAplicados.Should().Be(2);
+    }
+
+    private sealed class EventosEnMemoria : IPublicadorEventos
+    {
+        public List<(Guid EventoId, string RoutingKey, Guid UsuarioId)> Eventos { get; } = [];
+
+        public void Encolar(Guid eventoId, string routingKey, object datos, Guid usuarioId, DateTimeOffset ocurridoEn) =>
+            Eventos.Add((eventoId, routingKey, usuarioId));
+    }
 }

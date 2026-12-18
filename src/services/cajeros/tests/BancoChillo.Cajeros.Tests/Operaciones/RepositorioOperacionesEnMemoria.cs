@@ -39,6 +39,9 @@ internal sealed class RepositorioOperacionesEnMemoria : IOperacionVentanillaRepo
     public Task<OperacionVentanilla?> ObtenerPorClaveIdempotenciaAsync(Guid claveIdempotencia, CancellationToken ct) =>
         Task.FromResult(_operaciones.FirstOrDefault(o => o.ClaveIdempotencia == claveIdempotencia));
 
+    public Task<bool> ExisteReversoAsync(Guid operacionOriginalId, CancellationToken ct) =>
+        Task.FromResult(_operaciones.Any(o => o.OperacionReversadaId == operacionOriginalId));
+
     public Task<decimal?> ObtenerLimiteOperacionAsync(string rol, string tipo, CancellationToken ct) =>
         Task.FromResult(_limites.TryGetValue((rol, tipo), out var limite) ? (decimal?)limite : null);
 

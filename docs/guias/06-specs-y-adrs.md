@@ -54,6 +54,7 @@ ADRs vigentes que **debes leer**:
 | 0005 | Despliegue y CI/CD (Supabase, Render, Vercel) |
 | 0006 | App de escritorio WPF |
 | 0007 | Un esquema PostgreSQL por microservicio |
+| 0009 | Mensajería con RabbitMQ y patrón Outbox |
 
 ## Ejemplo: ¿necesito un ADR?
 

@@ -68,6 +68,8 @@ public static class ExtensionesApiBase
 
     public static WebApplication UsarBaseApi(this WebApplication app)
     {
+        // Primero la correlación (spec-0052): así los errores y todo lo que sigue ya conocen el id.
+        app.UseMiddleware<CorrelacionMiddleware>();
         app.UseExceptionHandler();
 
         // Swagger visible en Development y en el entorno "Demo" (despliegue académico en Render).

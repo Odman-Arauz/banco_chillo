@@ -10,6 +10,7 @@ namespace BancoChillo.BuildingBlocks.Infrastructure;
 /// <summary>
 /// Convierte las excepciones conocidas en respuestas RFC 7807 (ProblemDetails) con el código HTTP correcto.
 /// Así los controladores no necesitan try/catch y todas las APIs responden errores con el mismo formato.
+/// Cada error incluye "correlacionId" (spec-0052): el usuario lo copia y se busca en los logs.
 /// </summary>
 public sealed class ManejadorExcepcionesGlobal(ILogger<ManejadorExcepcionesGlobal> logger) : IExceptionHandler
 {
@@ -28,7 +29,8 @@ public sealed class ManejadorExcepcionesGlobal(ILogger<ManejadorExcepcionesGloba
         if (estado == StatusCodes.Status500InternalServerError)
         {
             // Nunca exponer el detalle técnico al cliente; queda solo en el log.
-            logger.LogError(excepcion, "Error no controlado en {Ruta}", http.Request.Path);
+            logger.LogError(excepcion, "Error no controlado en {Ruta} [correlacion {CorrelacionId}]",
+                CorrelacionMiddleware.EnmascararRuta(http.Request.Path.Value), Correlacion.Actual);
         }
 
         var problema = new ProblemDetails
@@ -40,6 +42,11 @@ public sealed class ManejadorExcepcionesGlobal(ILogger<ManejadorExcepcionesGloba
                 : excepcion.Message,
             Instance = http.Request.Path,
         };
+
+        if (Correlacion.Actual is { } correlacionId)
+        {
+            problema.Extensions["correlacionId"] = correlacionId;
+        }
 
         if (excepcion is ExcepcionValidacion validacion)
         {

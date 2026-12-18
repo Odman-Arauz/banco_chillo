@@ -13,11 +13,10 @@ public sealed class RegistroAuditoriaConfiguracion : IEntityTypeConfiguration<Re
     public void Configure(EntityTypeBuilder<RegistroAuditoria> builder)
     {
         builder.ToTable("bitacora_operaciones");
-        builder.HasKey(r => r.Id);
+        builder.HasKey(r => new { r.Id, r.FechaTimestamp });
         builder.Property(r => r.Id).UseIdentityByDefaultColumn();
 
         builder.Property(r => r.EventoId).IsRequired();
-        builder.HasIndex(r => r.EventoId).IsUnique();
 
         builder.Property(r => r.TipoOperacion).HasMaxLength(30).IsRequired();
         builder.Property(r => r.UsuarioId).IsRequired();

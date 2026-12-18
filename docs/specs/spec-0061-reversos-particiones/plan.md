@@ -7,7 +7,6 @@
 ## 1. Archivos previstos
 
 - `database/schema/03-cajeros/07-reversos.sql`
-- `database/schema/06-auditoria/02-tipos-operacion.sql`
 - `database/schema/06-auditoria/03-particionamiento.sql`
 - `docs/specs/spec-0061-reversos-particiones/{spec.md,plan.md,tasks.md}`
 - `docs/specs/spec-0009-auditoria-inmutable/plan.md`
@@ -24,6 +23,7 @@
   - pruebas de auditoría y repositorio en memoria
 
 Se mantendrá el flujo existente de bloqueo de sesión, cliente Cuentas y Outbox. No se modificarán Gateway, otros microservicios emisores, dependencias ni configuración global.
+El script `02-tipos-operacion.sql` ya admite los tres tipos de auditoría requeridos, por lo que no se modifica.
 
 ## 2. Estrategia
 

@@ -10,15 +10,17 @@ namespace BancoChillo.Auditoria.Tests.Registros;
 internal sealed class RepositorioAuditoriaEnMemoria : IRegistroAuditoriaRepositorio
 {
     private readonly List<RegistroAuditoria> _registros = [];
+    private readonly HashSet<Guid> _eventosProcesados = [];
     private long _siguienteId = 1;
 
     public int VecesGuardado { get; private set; }
+    public int CantidadEventosProcesados => _eventosProcesados.Count;
 
     public Task<string?> ObtenerUltimoHashAsync(CancellationToken ct) =>
         Task.FromResult(_registros.OrderByDescending(r => r.Id).Select(r => r.HashIntegridad).FirstOrDefault());
 
-    public Task<bool> ExisteEventoAsync(Guid eventoId, CancellationToken ct) =>
-        Task.FromResult(_registros.Any(r => r.EventoId == eventoId));
+    public Task<bool> RegistrarEventoProcesadoAsync(Guid eventoId, CancellationToken ct) =>
+        Task.FromResult(_eventosProcesados.Add(eventoId));
 
     public Task<RegistroAuditoria?> ObtenerPorIdAsync(long id, CancellationToken ct) =>
         Task.FromResult(_registros.FirstOrDefault(r => r.Id == id));
@@ -76,8 +78,16 @@ internal sealed class RepositorioAuditoriaEnMemoria : IRegistroAuditoriaReposito
         return Task.FromResult<(IReadOnlyList<RegistroAuditoria>, int)>((paginaDatos, filtrados.Count));
     }
 
-    public Task<IReadOnlyList<RegistroAuditoria>> ObtenerCadenaAsync(CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<RegistroAuditoria>>(_registros.OrderBy(r => r.Id).ToList());
+    public Task<IReadOnlyList<RegistroAuditoria>> ObtenerLoteCadenaAsync(
+        long ultimoId,
+        int tamanio,
+        CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<RegistroAuditoria>>(
+            _registros
+                .Where(r => r.Id > ultimoId)
+                .OrderBy(r => r.Id)
+                .Take(tamanio)
+                .ToList());
 
     public Task GuardarCambiosAsync(CancellationToken ct)
     {

@@ -21,7 +21,7 @@ Incluye el endpoint de reverso de Cajeros, la migración idempotente de la bitá
 
 - **RN-01:** Un reverso inserta una operación opuesta por el mismo importe, en la misma sesión y cuenta; el original permanece inmutable.
 - **RN-02:** Solo `ROLE_SUPERVISOR_CAJA` puede reversar; el supervisor debe ser distinto al cajero original y declarar un motivo de hasta 300 caracteres.
-- **RN-03:** La sesión debe seguir `ABIERTA`. Una sesión cerrada, un reverso como objetivo, un saldo insuficiente o una regla contable incumplida devuelve 422.
+- **RN-03:** La sesión debe seguir `ABIERTA`. Una sesión cerrada, un reverso como objetivo, saldo insuficiente de cuenta o gaveta, o una regla contable incumplida devuelve 422.
 - **RN-04:** Cada operación original admite un único reverso. Reintentos con la misma clave de idempotencia y datos iguales devuelven el mismo comprobante; clave o datos incompatibles devuelven 409.
 - **RN-05:** El reverso bloquea la sesión, confirma el movimiento en Cuentas, registra operación y outbox en la misma transacción local y conserva la idempotencia del movimiento externo.
 - **RN-06:** La bitácora particionada usa `(id, fecha_timestamp)` como clave primaria; los eventos procesados se deduplican en `eventos_procesados(evento_id)` dentro de la transacción que inserta el registro.
@@ -47,9 +47,11 @@ Escenario: Reversar un retiro en sesión abierta
 
 Escenario: Solicitud de reverso inválida
   Dado un reverso repetido, un reverso de otro reverso, una sesión cerrada,
-       el mismo cajero como supervisor o saldo insuficiente
+       el mismo cajero como supervisor, o saldo insuficiente de cuenta o gaveta
   Cuando se intenta reversar
-  Entonces se rechaza con el código HTTP indicado por la regla (409, 403 o 422)
+  Entonces un segundo reverso del original responde 409
+  Y el mismo cajero responde 403
+  Y los demás incumplimientos de negocio responden 422
 
 Escenario: Particionar y verificar la bitácora
   Dado una bitácora íntegra con registros

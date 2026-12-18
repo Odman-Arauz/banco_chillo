@@ -77,7 +77,7 @@ public sealed class RegistrarEventoHandler(IRegistroAuditoriaRepositorio reposit
     public Task<RegistroAuditoriaDto> Handle(RegistrarEventoComando comando, CancellationToken ct) =>
         repositorio.EjecutarEnTransaccionExclusivaAsync(async token =>
         {
-            if (await repositorio.ExisteEventoAsync(comando.EventoId, token))
+            if (!await repositorio.RegistrarEventoProcesadoAsync(comando.EventoId, token))
             {
                 throw new ExcepcionConflicto(
                     $"Ya existe un registro de auditoría para el evento '{comando.EventoId}'.");

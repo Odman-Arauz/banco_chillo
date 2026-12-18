@@ -8,38 +8,53 @@ public sealed record VerificarIntegridadConsulta : IRequest<ResultadoIntegridadD
 
 public sealed record ResultadoIntegridadDto(
     bool Integra,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? PrimerIdAlterado = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? PrimerIdAlterado = null,
+    long RegistrosRevisados = 0);
 
 public sealed class VerificarIntegridadHandler(IRegistroAuditoriaRepositorio repositorio)
     : IRequestHandler<VerificarIntegridadConsulta, ResultadoIntegridadDto>
 {
+    private const int TamanioLote = 1000;
+
     public async Task<ResultadoIntegridadDto> Handle(VerificarIntegridadConsulta consulta, CancellationToken ct)
     {
-        var cadena = await repositorio.ObtenerCadenaAsync(ct);
         var hashAnteriorEsperado = CalculadorHashIntegridad.HashGenesis;
+        var ultimoId = 0L;
+        var registrosRevisados = 0L;
 
-        foreach (var registro in cadena)
+        while (true)
         {
-            var hashAnteriorRegistrado = string.IsNullOrWhiteSpace(registro.HashAnterior)
-                ? CalculadorHashIntegridad.HashGenesis
-                : registro.HashAnterior.Trim().ToLowerInvariant();
-
-            if (!string.Equals(hashAnteriorRegistrado, hashAnteriorEsperado, StringComparison.Ordinal))
+            var lote = await repositorio.ObtenerLoteCadenaAsync(ultimoId, TamanioLote, ct);
+            if (lote.Count == 0)
             {
-                return new ResultadoIntegridadDto(false, registro.Id);
+                break;
             }
 
-            var hashCalculado = CalculadorHashIntegridad.Calcular(hashAnteriorEsperado, registro);
-            var hashAlmacenado = registro.HashIntegridad.Trim().ToLowerInvariant();
-
-            if (!string.Equals(hashAlmacenado, hashCalculado, StringComparison.Ordinal))
+            foreach (var registro in lote)
             {
-                return new ResultadoIntegridadDto(false, registro.Id);
-            }
+                registrosRevisados++;
+                var hashAnteriorRegistrado = string.IsNullOrWhiteSpace(registro.HashAnterior)
+                    ? CalculadorHashIntegridad.HashGenesis
+                    : registro.HashAnterior.Trim().ToLowerInvariant();
 
-            hashAnteriorEsperado = hashCalculado;
+                if (!string.Equals(hashAnteriorRegistrado, hashAnteriorEsperado, StringComparison.Ordinal))
+                {
+                    return new ResultadoIntegridadDto(false, registro.Id, registrosRevisados);
+                }
+
+                var hashCalculado = CalculadorHashIntegridad.Calcular(hashAnteriorEsperado, registro);
+                var hashAlmacenado = registro.HashIntegridad.Trim().ToLowerInvariant();
+
+                if (!string.Equals(hashAlmacenado, hashCalculado, StringComparison.Ordinal))
+                {
+                    return new ResultadoIntegridadDto(false, registro.Id, registrosRevisados);
+                }
+
+                hashAnteriorEsperado = hashCalculado;
+                ultimoId = registro.Id;
+            }
         }
 
-        return new ResultadoIntegridadDto(true);
+        return new ResultadoIntegridadDto(true, RegistrosRevisados: registrosRevisados);
     }
 }

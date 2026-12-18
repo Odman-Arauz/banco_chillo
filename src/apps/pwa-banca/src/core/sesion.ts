@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 
 export const CLAVE_TOKEN_AUTH = 'bc_auth_token';
+export const CLAVE_REFRESH_TOKEN_AUTH = 'bc_refresh_token';
 
 export const ROLES_BANCARIOS = {
   SuperAdmin: 'ROLE_SUPERADMIN',
@@ -13,6 +14,7 @@ export const ROLES_BANCARIOS = {
   Cajero: 'ROLE_CAJERO',
   OficialCredito: 'ROLE_OFICIAL_CREDITO',
   Socio: 'ROLE_SOCIO',
+  Auditor: 'ROLE_AUDITOR',
 } as const;
 
 export type RutaDestinoRol = 'Login' | 'Socio' | 'Cajero' | 'Admin';
@@ -105,33 +107,43 @@ function obtenerStorage(): Storage | null {
   return null;
 }
 
-function leerTokenInicial(): string | null {
+function leerValorInicial(clave: string): string | null {
   const storage = obtenerStorage();
-  return storage ? storage.getItem(CLAVE_TOKEN_AUTH) : null;
+  return storage ? storage.getItem(clave) : null;
 }
 
 export interface EstadoSesion {
   token: string | null;
+  refreshToken: string | null;
   roles: string[];
-  iniciarSesion: (token: string) => void;
+  iniciarSesion: (accessToken: string, refreshToken?: string | null) => void;
   cerrarSesion: () => void;
   hidratarSesion: () => void;
 }
 
-const tokenInicial = leerTokenInicial();
+const tokenInicial = leerValorInicial(CLAVE_TOKEN_AUTH);
+const refreshTokenInicial = leerValorInicial(CLAVE_REFRESH_TOKEN_AUTH);
 
 export const useSesionStore = create<EstadoSesion>((set) => ({
   token: tokenInicial,
+  refreshToken: refreshTokenInicial,
   roles: tokenInicial ? leerRoles(tokenInicial) : [],
 
-  iniciarSesion: (token: string) => {
+  iniciarSesion: (accessToken: string, refreshToken?: string | null) => {
     const storage = obtenerStorage();
+    const refreshNormalizado = refreshToken ?? null;
     if (storage) {
-      storage.setItem(CLAVE_TOKEN_AUTH, token);
+      storage.setItem(CLAVE_TOKEN_AUTH, accessToken);
+      if (refreshNormalizado) {
+        storage.setItem(CLAVE_REFRESH_TOKEN_AUTH, refreshNormalizado);
+      } else {
+        storage.removeItem(CLAVE_REFRESH_TOKEN_AUTH);
+      }
     }
     set({
-      token,
-      roles: leerRoles(token),
+      token: accessToken,
+      refreshToken: refreshNormalizado,
+      roles: leerRoles(accessToken),
     });
   },
 
@@ -139,17 +151,21 @@ export const useSesionStore = create<EstadoSesion>((set) => ({
     const storage = obtenerStorage();
     if (storage) {
       storage.removeItem(CLAVE_TOKEN_AUTH);
+      storage.removeItem(CLAVE_REFRESH_TOKEN_AUTH);
     }
     set({
       token: null,
+      refreshToken: null,
       roles: [],
     });
   },
 
   hidratarSesion: () => {
-    const tokenGuardado = leerTokenInicial();
+    const tokenGuardado = leerValorInicial(CLAVE_TOKEN_AUTH);
+    const refreshGuardado = leerValorInicial(CLAVE_REFRESH_TOKEN_AUTH);
     set({
       token: tokenGuardado,
+      refreshToken: refreshGuardado,
       roles: tokenGuardado ? leerRoles(tokenGuardado) : [],
     });
   },

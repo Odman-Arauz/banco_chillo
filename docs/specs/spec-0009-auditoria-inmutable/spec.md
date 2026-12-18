@@ -6,7 +6,7 @@
 | Rama | `feat/9-auditoria-inmutable` (desde `develop`) |
 | Servicio | `src/services/auditoria/` |
 | ADR de referencia | `docs/adr/ADR-0003-flujo-cajeros-y-arqueo-inmutable.md` |
-| Estado | Borrador para revisión |
+| Estado | Actualizada por Issue #54 |
 
 ## 1. Historia de usuario
 
@@ -37,11 +37,19 @@ Como **Auditor de Cumplimiento y Seguridad Bancaria**, quiero registrar de maner
 
 ## 4. Eventos consumidos y tipo de operación
 
-| Evento | Emisor | `TipoOperacion` |
+| Routing key | Emisor | `TipoOperacion` |
 |---|---|---|
-| `CajaAbiertaEvent` | Cajeros | `APERTURA_CAJA` |
-| `TransaccionCompletadaEvent` | Transacciones | `DEPOSITO`, `RETIRO` o `TRANSFERENCIA` (según el contenido del evento) |
-| `SesionIniciadaEvent` | Seguridad | `LOGIN` |
+| `cajeros.caja.abierta` | Cajeros | `APERTURA_CAJA` |
+| `cajeros.caja.cerrada` | Cajeros | `CIERRE_CAJA` |
+| `cajeros.deposito.registrado` | Cajeros | `DEPOSITO` |
+| `cajeros.retiro.registrado` | Cajeros | `RETIRO` |
+| `transacciones.transferencia.completada` | Transacciones | `TRANSFERENCIA` |
+| `auth.sesion.iniciada` | Auth | `LOGIN` |
+
+El sobre común contiene `eventoId`, `tipo`, `ocurridoEn`, `usuarioId`,
+`servicioOrigen`, `ipOrigen`, `correlacionId` y `datos`. `tipo` debe coincidir con
+la routing key; routing keys desconocidas y mensajes inválidos se conservan en
+`auditoria.eventos.fallidos`.
 
 ## 5. Modelo de datos: `RegistroAuditoria`
 
@@ -70,6 +78,8 @@ Como **Auditor de Cumplimiento y Seguridad Bancaria**, quiero registrar de maner
 | RA-05 | La API no ofrece ninguna operación de escritura: `PUT`, `PATCH`, `DELETE` (y `POST`) responden 405. |
 | RA-06 | Solo `ROLE_SUPERADMIN` y `ROLE_AUDITOR` pueden consultar. |
 | RA-07 | Todos los timestamps se guardan en UTC. |
+| RA-08 | El antiguo `POST /api/v1/auditoria/registros` está retirado; los registros solo ingresan por RabbitMQ. |
+| RA-09 | El consumidor limita la concurrencia a uno, confirma manualmente, reintenta fallos transitorios y mueve mensajes inválidos o agotados a la cola de fallidos. |
 
 ## 7. Cálculo del hash encadenado
 
@@ -105,6 +115,11 @@ HashIntegridad(n) = SHA256( HashIntegridad(n-1)
 | 401 | Sin autenticación. |
 | 403 | Rol sin permiso. |
 | 405 | Cualquier método distinto de `GET` sobre los registros. |
+
+### `GET /api/v1/auditoria/consultas/{id}`
+
+Consulta el registro por su identificador y devuelve el payload antes/después,
+fecha y datos de integridad. Solo `ROLE_SUPERADMIN` y `ROLE_AUDITOR`; responde 200 o 404.
 
 ## 9. Criterios de aceptación (Gherkin)
 

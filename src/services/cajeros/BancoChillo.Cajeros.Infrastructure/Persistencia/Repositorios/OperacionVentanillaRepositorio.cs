@@ -108,6 +108,59 @@ public sealed class OperacionVentanillaRepositorio(CajerosDbContext db) : IOpera
     public Task GuardarCambiosAsync(CancellationToken ct) =>
         db.SaveChangesAsync(ct);
 
+    public async Task<(IReadOnlyList<OperacionVentanilla> Datos, int Total)> ConsultarOperacionesAsync(
+        Guid? cajeroId,
+        Guid? sesionId,
+        string? tipo,
+        DateTimeOffset? desde,
+        DateTimeOffset? hasta,
+        int pagina,
+        int tamanio,
+        CancellationToken ct)
+    {
+        var consulta = db.OperacionesVentanilla.AsNoTracking().AsQueryable();
+
+        if (cajeroId.HasValue)
+        {
+            consulta = consulta.Where(o => o.CajeroId == cajeroId.Value);
+        }
+
+        if (sesionId.HasValue)
+        {
+            consulta = consulta.Where(o => o.SesionCajaId == sesionId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(tipo))
+        {
+            consulta = consulta.Where(o => o.Tipo == tipo.Trim().ToUpperInvariant());
+        }
+
+        if (desde.HasValue)
+        {
+            consulta = consulta.Where(o => o.CreadoEn >= desde.Value);
+        }
+
+        if (hasta.HasValue)
+        {
+            consulta = consulta.Where(o => o.CreadoEn <= hasta.Value);
+        }
+
+        var total = await consulta.CountAsync(ct);
+        var datos = await consulta
+            .OrderByDescending(o => o.CreadoEn)
+            .ThenByDescending(o => o.Id)
+            .Skip((pagina - 1) * tamanio)
+            .Take(tamanio)
+            .ToListAsync(ct);
+
+        return (datos, total);
+    }
+
+    public Task<OperacionVentanilla?> ObtenerOperacionPorIdAsync(Guid id, CancellationToken ct) =>
+        db.OperacionesVentanilla
+            .AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == id, ct);
+
     private sealed class SesionCajaFila
     {
         public Guid Id { get; init; }

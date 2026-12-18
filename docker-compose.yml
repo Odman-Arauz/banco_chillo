@@ -125,7 +125,9 @@ services:
     environment:
       <<: *dotnet-env
       Servicios__Cuentas: http://cuentas:8080
-    depends_on: { postgres: { condition: service_healthy } }
+      RabbitMq__Url: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
+    depends_on:
+      postgres: { condition: service_healthy }
 
   creditos:
     profiles: ["apps"]
@@ -138,8 +140,11 @@ services:
     profiles: ["apps"]
     build: { context: ., dockerfile: src/services/auditoria/BancoChillo.Auditoria.Api/Dockerfile }
     ports: ["5006:8080"]
-    environment: *dotnet-env
-    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      <<: *dotnet-env
+      RabbitMq__Url: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
+    depends_on:
+      postgres: { condition: service_healthy }
 
   notificaciones:
     profiles: ["apps"]

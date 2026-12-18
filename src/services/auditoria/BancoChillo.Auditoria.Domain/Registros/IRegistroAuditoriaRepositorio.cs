@@ -10,6 +10,8 @@ public interface IRegistroAuditoriaRepositorio
 
     Task<bool> ExisteEventoAsync(Guid eventoId, CancellationToken ct);
 
+    Task<RegistroAuditoria?> ObtenerPorIdAsync(long id, CancellationToken ct);
+
     void Agregar(RegistroAuditoria registro);
 
     Task<(IReadOnlyList<RegistroAuditoria> Datos, int Total)> ConsultarAsync(

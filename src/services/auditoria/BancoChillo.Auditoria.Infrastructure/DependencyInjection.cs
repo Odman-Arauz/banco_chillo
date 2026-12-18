@@ -1,6 +1,7 @@
 using BancoChillo.Auditoria.Domain.Registros;
 using BancoChillo.Auditoria.Infrastructure.Persistencia;
 using BancoChillo.Auditoria.Infrastructure.Persistencia.Repositorios;
+using BancoChillo.Auditoria.Infrastructure.Mensajeria;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,8 @@ public static class DependencyInjection
             .UseSnakeCaseNamingConvention());
 
         services.AddScoped<IRegistroAuditoriaRepositorio, RegistroAuditoriaRepositorio>();
+
+        services.AddHostedService<ConsumidorEventos>();
 
         services.AddHealthChecks().AddDbContextCheck<AuditoriaDbContext>("postgres");
 

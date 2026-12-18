@@ -76,4 +76,55 @@ internal sealed class RepositorioOperacionesEnMemoria : IOperacionVentanillaRepo
 
         return Task.CompletedTask;
     }
+
+    public Task<(IReadOnlyList<OperacionVentanilla> Datos, int Total)> ConsultarOperacionesAsync(
+        Guid? cajeroId,
+        Guid? sesionId,
+        string? tipo,
+        DateTimeOffset? desde,
+        DateTimeOffset? hasta,
+        int pagina,
+        int tamanio,
+        CancellationToken ct)
+    {
+        IEnumerable<OperacionVentanilla> consulta = _operaciones;
+
+        if (cajeroId.HasValue)
+        {
+            consulta = consulta.Where(o => o.CajeroId == cajeroId.Value);
+        }
+
+        if (sesionId.HasValue)
+        {
+            consulta = consulta.Where(o => o.SesionCajaId == sesionId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(tipo))
+        {
+            consulta = consulta.Where(o => o.Tipo == tipo.Trim().ToUpperInvariant());
+        }
+
+        if (desde.HasValue)
+        {
+            consulta = consulta.Where(o => o.CreadoEn >= desde.Value);
+        }
+
+        if (hasta.HasValue)
+        {
+            consulta = consulta.Where(o => o.CreadoEn <= hasta.Value);
+        }
+
+        var filtradas = consulta
+            .OrderByDescending(o => o.CreadoEn)
+            .ToList();
+        var paginaDatos = filtradas
+            .Skip((pagina - 1) * tamanio)
+            .Take(tamanio)
+            .ToList();
+
+        return Task.FromResult<(IReadOnlyList<OperacionVentanilla>, int)>((paginaDatos, filtradas.Count));
+    }
+
+    public Task<OperacionVentanilla?> ObtenerOperacionPorIdAsync(Guid id, CancellationToken ct) =>
+        Task.FromResult(_operaciones.FirstOrDefault(o => o.Id == id));
 }

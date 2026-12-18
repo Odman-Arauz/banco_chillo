@@ -15,6 +15,7 @@ public sealed class CajerosDbContext(DbContextOptions<CajerosDbContext> options)
     public DbSet<Agencia> Agencias => Set<Agencia>();
     public DbSet<OperacionVentanilla> OperacionesVentanilla => Set<OperacionVentanilla>();
     public DbSet<AutorizacionRetiro> AutorizacionesRetiro => Set<AutorizacionRetiro>();
+    public DbSet<MensajeOutbox> OutboxMensajes => Set<MensajeOutbox>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

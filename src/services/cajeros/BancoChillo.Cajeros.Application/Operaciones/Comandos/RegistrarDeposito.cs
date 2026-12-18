@@ -40,7 +40,8 @@ public sealed class RegistrarDepositoValidador : AbstractValidator<RegistrarDepo
 public sealed class RegistrarDepositoHandler(
     IOperacionVentanillaRepositorio repositorio,
     IClienteCuentas clienteCuentas,
-    TimeProvider reloj) : IRequestHandler<RegistrarDepositoComando, ComprobanteOperacionDto>
+    TimeProvider reloj,
+    IPublicadorEventos? publicadorEventos = null) : IRequestHandler<RegistrarDepositoComando, ComprobanteOperacionDto>
 {
     public Task<ComprobanteOperacionDto> Handle(RegistrarDepositoComando comando, CancellationToken ct) =>
         repositorio.EjecutarEnTransaccionAsync(ctTx => ProcesarDepositoAsync(comando, ctTx), ct);
@@ -132,6 +133,18 @@ public sealed class RegistrarDepositoHandler(
             limiteSinDeclaracion);
 
         repositorio.AgregarOperacion(operacion);
+        publicadorEventos?.Encolar(
+            operacion.Id,
+            "cajeros.deposito.registrado",
+            new
+            {
+                operacionId = operacion.Id,
+                monto = operacion.Monto,
+                cuenta = ComprobanteOperacionDto.EnmascararCuenta(operacion.NumeroCuenta),
+                socioUsuarioId = (Guid?)null,
+            },
+            comando.CajeroId,
+            ahora);
         await repositorio.GuardarCambiosAsync(ct);
 
         return ComprobanteOperacionDto.DesdeEntidad(operacion);

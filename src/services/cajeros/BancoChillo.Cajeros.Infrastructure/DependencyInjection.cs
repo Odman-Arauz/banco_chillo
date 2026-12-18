@@ -1,6 +1,9 @@
+using BancoChillo.Cajeros.Application.Operaciones;
 using BancoChillo.Cajeros.Domain.Agencias;
+using BancoChillo.Cajeros.Domain.Operaciones;
 using BancoChillo.Cajeros.Infrastructure.Persistencia;
 using BancoChillo.Cajeros.Infrastructure.Persistencia.Repositorios;
+using BancoChillo.Cajeros.Infrastructure.Servicios;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +24,14 @@ public static class DependencyInjection
             .UseSnakeCaseNamingConvention());
 
         services.AddScoped<IAgenciaRepositorio, AgenciaRepositorio>();
+        services.AddScoped<IOperacionVentanillaRepositorio, OperacionVentanillaRepositorio>();
+
+        var urlCuentas = configuracion["Servicios:Cuentas"] ?? "http://localhost:5003";
+        services.AddHttpClient<IClienteCuentas, ClienteCuentas>(cliente =>
+        {
+            cliente.BaseAddress = new Uri(urlCuentas.TrimEnd('/') + "/");
+            cliente.Timeout = TimeSpan.FromSeconds(5);
+        });
 
         services.AddHealthChecks().AddDbContextCheck<CajerosDbContext>("postgres");
 

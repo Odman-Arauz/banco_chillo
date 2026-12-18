@@ -42,10 +42,13 @@ docker compose --profile apps up -d --build
 | Carpeta | Pruebas |
 |---|---|
 | 00 · Gateway | `/health`, health agregado de los 7 servicios, rutas configuradas, 404 en ruta inexistente |
-| 01 · Auth | Token de desarrollo + servicio disponible |
+| 01 · Auth | Token de desarrollo, login real del cajero y servicio disponible |
 | 02 · Cajeros | CRUD completo de agencias (crea, lee, edita, desactiva) y 401 sin token |
-| 03 · Cuentas · 04 · Transacciones · 05 · Créditos · 06 · Auditoría | Por ahora, que el servicio responda en el health agregado |
+| 03 · Cuentas | Consultar la cuenta demo `2200000001` (requiere PR #72) y servicio disponible |
+| 04 · Transacciones · 05 · Créditos | Por ahora, que el servicio responda en el health agregado |
+| 06 · Auditoría | Login del auditor, verificar la cadena de hashes y servicio disponible |
 | 07 · Notificaciones | CRUD completo de plantillas |
+| 90 · Flujo completo del día | Un día de caja de punta a punta (sección 8) |
 
 ## 6. Agregar tus requests (cada responsable de módulo)
 
@@ -64,7 +67,34 @@ O, si ya sabes usar Postman: agrega el request dentro de tu carpeta, con al meno
 
 Reglas: siempre `{{baseUrl}}` (nunca `localhost:5003` ni la URL escrita a mano), datos ficticios, sin tokens ni claves pegados en el JSON.
 
-## 7. Errores comunes
+## 7. Usuarios y clave para el login real
+
+Los requests con login real (carpetas 01, 06 y 90) usan los usuarios **ficticios** de `database/seeds/02-auth-usuarios-demo.sql`,
+ya cargados en el entorno: `usuarioAdmin`, `usuarioCajero` y `usuarioAuditor`. La clave **no** está en el entorno:
+escríbela tú en **`clavePrueba`** (columna *Current value*, que no se exporta). Es la clave demo que indica el comentario
+de esa semilla y **solo** sirve en tu Docker; en Render la clave demo es otra (guía 15).
+
+## 8. Carpeta "90 · Flujo completo del día" (Issue #52)
+
+Un día de caja completo, en orden, con el Collection Runner (clic derecho en la carpeta → **Run folder**):
+
+| Paso | Requests | Qué comprueba |
+|---|---|---|
+| 1 | Login del administrador y del cajero; asignar ventanilla | El cajero queda en la ventanilla `{{ventanillaId}}` (409 si ya estaba asignada) |
+| 2 | Denominaciones; abrir caja; sesión activa | Fondo de **720.00** = 5 × 100 + 10 × 20 + 2 × 10 |
+| 3 | Saldo; depósito de 100.00; saldo; repetir con la **misma** `Idempotency-Key`; saldo | El saldo sube 100.00 **una sola vez** |
+| 4 | Retiro de 50.00; saldo | El saldo queda en +50.00 |
+| 5 | Arqueo y cierre; resumen | Conteo 6 × 100 + 8 × 20 + 1 × 10 = **770.00** = 720 + 100 − 50 → `CERRADA_CUADRADA` |
+| 6 | Login del auditor; buscar operaciones del cajero; verificar cadena | Aparecen el depósito y el retiro; la bitácora está íntegra |
+
+- El depósito lleva un `X-Correlacion-Id` propio. Para ver la operación en los logs de los tres servicios:
+  copia el valor de la variable `correlacionFlujo` y ejecuta
+  `docker compose logs gateway cajeros cuentas | Select-String <id>`.
+- **Depende de PRs de otros módulos.** Hoy (18/12/2026) en `develop` solo pasan los logins y la verificación de auditoría;
+  el resto devuelve 404 hasta que se fusionen: apertura (#76), depósitos y retiros (#78), cuentas (#72),
+  arqueo (#48, contrato de spec-0005) y consultas de auditoría (#79). Si un PR cambia su contrato, ajusta aquí el request.
+
+## 9. Errores comunes
 
 | Ves | Causa | Solución |
 |---|---|---|

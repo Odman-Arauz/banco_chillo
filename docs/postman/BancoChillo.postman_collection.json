@@ -86,6 +86,54 @@
     {
       "key": "codigoPlantilla",
       "value": ""
+    },
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "tokenCajero",
+      "value": ""
+    },
+    {
+      "key": "tokenAuditor",
+      "value": ""
+    },
+    {
+      "key": "cajeroId",
+      "value": ""
+    },
+    {
+      "key": "billete100",
+      "value": ""
+    },
+    {
+      "key": "billete20",
+      "value": ""
+    },
+    {
+      "key": "billete10",
+      "value": ""
+    },
+    {
+      "key": "sesionId",
+      "value": ""
+    },
+    {
+      "key": "saldoInicial",
+      "value": ""
+    },
+    {
+      "key": "claveDeposito",
+      "value": ""
+    },
+    {
+      "key": "correlacionFlujo",
+      "value": ""
+    },
+    {
+      "key": "operacionDeposito",
+      "value": ""
     }
   ],
   "item": [
@@ -269,6 +317,50 @@
               "type": "noauth"
             },
             "description": "Solo funciona en Development (local/Docker). En Render responde 404: ahí se usará el login real (Issue #17)."
+          }
+        },
+        {
+          "name": "Login real del cajero (POST /auth/login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"Devuelve accessToken\", () => pm.expect(cuerpo.accessToken).to.be.a(\"string\").and.not.empty);",
+                  "pm.test(\"Tiene el rol ROLE_CAJERO\", () => pm.expect(cuerpo.roles).to.include(\"ROLE_CAJERO\"));",
+                  "pm.collectionVariables.set(\"tokenCajero\", cuerpo.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificacion\": \"{{usuarioCajero}}\",\n  \"clave\": \"{{clavePrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
@@ -560,6 +652,37 @@
       "description": "Por ahora solo comprueba que el microservicio está levantado. El responsable del módulo comenta en el Issue #19 sus requests (método, ruta, body de ejemplo y respuesta esperada) y se agregan a esta carpeta. Responsable: Mathias (#27).",
       "item": [
         {
+          "name": "Consultar cuenta demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const cuenta = pm.response.json();",
+                  "pm.test(\"Es la cuenta pedida\", () => pm.expect(cuenta.numero).to.eql(pm.environment.get(\"cuentaDemo\")));",
+                  "pm.test(\"Tiene saldoDisponible\", () => pm.expect(cuenta.saldoDisponible).to.be.a(\"number\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cuentas/{{cuentaDemo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cuentas",
+                "{{cuentaDemo}}"
+              ]
+            }
+          }
+        },
+        {
           "name": "Cuentas · servicio disponible (vía /health/servicios)",
           "event": [
             {
@@ -685,6 +808,89 @@
       "name": "06 · Auditoría",
       "description": "Por ahora solo comprueba que el microservicio está levantado. El responsable del módulo comenta en el Issue #19 sus requests (método, ruta, body de ejemplo y respuesta esperada) y se agregan a esta carpeta. Responsable: Josué (#23).",
       "item": [
+        {
+          "name": "Login del auditor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"Devuelve accessToken\", () => pm.expect(cuerpo.accessToken).to.be.a(\"string\").and.not.empty);",
+                  "pm.test(\"Tiene el rol ROLE_AUDITOR\", () => pm.expect(cuerpo.roles).to.include(\"ROLE_AUDITOR\"));",
+                  "pm.collectionVariables.set(\"tokenAuditor\", cuerpo.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificacion\": \"{{usuarioAuditor}}\",\n  \"clave\": \"{{clavePrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verificar la cadena de hashes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"La bitácora está íntegra\", () => pm.expect(pm.response.json().integra).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auditoria/verificacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auditoria",
+                "verificacion"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAuditor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
         {
           "name": "Auditoría · servicio disponible (vía /health/servicios)",
           "event": [
@@ -950,6 +1156,882 @@
             },
             "auth": {
               "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "90 · Flujo completo del día",
+      "description": "Issue #52 · Un día de caja de punta a punta, en orden, con el Collection Runner. Usa login real (no el token de desarrollo): completar clavePrueba en el entorno con la clave de las semillas ficticias. Requiere los PR de apertura (#76), depósitos/retiros (#78), cuentas (#72), arqueo (#48) y auditoría (#79) fusionados en develop. Ver docs/postman/README.md, sección 7.",
+      "item": [
+        {
+          "name": "1.1 · Login del administrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"Devuelve accessToken\", () => pm.expect(cuerpo.accessToken).to.be.a(\"string\").and.not.empty);",
+                  "pm.test(\"Tiene el rol ROLE_ADMIN\", () => pm.expect(cuerpo.roles).to.include(\"ROLE_ADMIN\"));",
+                  "pm.collectionVariables.set(\"tokenAdmin\", cuerpo.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificacion\": \"{{usuarioAdmin}}\",\n  \"clave\": \"{{clavePrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "1.2 · Login del cajero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"Devuelve accessToken\", () => pm.expect(cuerpo.accessToken).to.be.a(\"string\").and.not.empty);",
+                  "pm.test(\"Tiene el rol ROLE_CAJERO\", () => pm.expect(cuerpo.roles).to.include(\"ROLE_CAJERO\"));",
+                  "pm.collectionVariables.set(\"tokenCajero\", cuerpo.accessToken);",
+                  "const carga = JSON.parse(Buffer.from(cuerpo.accessToken.split(\".\")[1], \"base64\").toString());",
+                  "pm.collectionVariables.set(\"cajeroId\", carga.sub);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificacion\": \"{{usuarioCajero}}\",\n  \"clave\": \"{{clavePrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "1.3 · Asignar ventanilla al cajero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 409 = la ventanilla ya está asignada (segunda corrida del flujo): se acepta para poder repetir.",
+                  "pm.test(\"201 Created o 409 ya asignada\", () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.test(\"Asignada al cajero del login\", () =>",
+                  "        pm.expect(pm.response.json().cajeroId).to.eql(pm.collectionVariables.get(\"cajeroId\")));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cajeros/ventanillas/{{ventanillaId}}/asignaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cajeros",
+                "ventanillas",
+                "{{ventanillaId}}",
+                "asignaciones"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cajeroId\": \"{{cajeroId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2.1 · Denominaciones (para el desglose)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const lista = pm.response.json();",
+                  "const billete = v => lista.find(d => d.tipo === \"BILLETE\" && Number(d.valor) === v);",
+                  "pm.test(\"Existen los billetes de 100, 20 y 10\", () => [100, 20, 10].forEach(v => pm.expect(billete(v)).to.exist));",
+                  "pm.collectionVariables.set(\"billete100\", billete(100).id);",
+                  "pm.collectionVariables.set(\"billete20\", billete(20).id);",
+                  "pm.collectionVariables.set(\"billete10\", billete(10).id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cajeros/denominaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cajeros",
+                "denominaciones"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCajero}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.2 · Abrir caja con 720.00",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Fondo: 5 x 100 + 10 x 20 + 2 x 10 = 720.00",
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "const sesion = pm.response.json();",
+                  "pm.test(\"Sesión ABIERTA\", () => pm.expect(sesion.estado).to.eql(\"ABIERTA\"));",
+                  "pm.test(\"Saldo inicial 720.00\", () => pm.expect(sesion.saldoInicial).to.be.closeTo(720, 0.001));",
+                  "pm.collectionVariables.set(\"sesionId\", sesion.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cajeros/sesiones/apertura",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cajeros",
+                "sesiones",
+                "apertura"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCajero}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ventanillaId\": {{ventanillaId}},\n  \"desglose\": [\n    {\n      \"denominacionId\": {{billete100}},\n      \"cantidad\": 5\n    },\n    {\n      \"denominacionId\": {{billete20}},\n      \"cantidad\": 10\n    },\n    {\n      \"denominacionId\": {{billete10}},\n      \"cantidad\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2.3 · Sesión activa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Es la sesión recién abierta\", () =>",
+                  "    pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"sesionId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cajeros/sesiones/activa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cajeros",
+                "sesiones",
+                "activa"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCajero}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.1 · Saldo antes del depósito",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const saldo = pm.response.json().saldoDisponible;",
+                  "pm.test(\"Tiene saldoDisponible\", () => pm.expect(saldo).to.be.a(\"number\"));",
+                  "pm.collectionVariables.set(\"saldoInicial\", saldo);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cuentas/{{cuentaDemo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cuentas",
+                "{{cuentaDemo}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCajero}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.2 · Depósito de 100.00",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Una clave nueva por corrida; el request 3.4 la repite a propósito.",
+                  "pm.collectionVariables.set(\"claveDeposito\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                  "// Busca este id en los logs: docker compose logs gateway cajeros cuentas | Select-String <id>",
+                  "pm.collectionVariables.set(\"correlacionFlujo\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "const comprobante = pm.response.json();",
+                  "pm.test(\"Monto 100.00\", () => pm.expect(comprobante.monto).to.be.closeTo(100, 0.001));",
+                  "pm.test(\"Devuelve el mismo X-Correlacion-Id (spec-0052)\", () =>",
+                  "    pm.expect(pm.response.headers.get(\"X-Correlacion-Id\")).to.eql(pm.collectionVariables.get(\"correlacionFlujo\")));",
+                  "pm.collectionVariables.set(\"operacionDeposito\", comprobante.operacionId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{claveDeposito}}"
+              },
+              {
+                "key": "X-Correlacion-Id",
+                "value": "{{correlacionFlujo}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cajeros/operaciones/deposito",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cajeros",
+                "operaciones",
+                "deposito"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCajero}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sesionCajaId\": \"{{sesionId}}\",\n  \"numeroCuenta\": \"{{cuentaDemo}}\",\n  \"monto\": 100.0,\n  \"referencia\": \"Postman flujo 90\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3.3 · Saldo después del depósito",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const inicial = Number(pm.collectionVariables.get(\"saldoInicial\"));",
+                  "pm.test(\"El saldo subió 100.00\", () =>",
+                  "    pm.expect(pm.response.json().saldoDisponible).to.be.closeTo(inicial + 100, 0.001));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cuentas/{{cuentaDemo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cuentas",
+                "{{cuentaDemo}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCajero}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.4 · Repetir el depósito con la misma clave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde sin error (200 o 201)\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test(\"Devuelve la misma operación, no una nueva\", () =>",
+                  "    pm.expect(pm.response.json().operacionId).to.eql(pm.collectionVariables.get(\"operacionDeposito\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{claveDeposito}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cajeros/operaciones/deposito",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cajeros",
+                "operaciones",
+                "deposito"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCajero}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sesionCajaId\": \"{{sesionId}}\",\n  \"numeroCuenta\": \"{{cuentaDemo}}\",\n  \"monto\": 100.0,\n  \"referencia\": \"Postman flujo 90\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3.5 · Saldo sin cambios tras repetir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const inicial = Number(pm.collectionVariables.get(\"saldoInicial\"));",
+                  "pm.test(\"El saldo sigue en +100.00 (no se duplicó)\", () =>",
+                  "    pm.expect(pm.response.json().saldoDisponible).to.be.closeTo(inicial + 100, 0.001));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cuentas/{{cuentaDemo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cuentas",
+                "{{cuentaDemo}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCajero}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.1 · Retiro de 50.00",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Monto 50.00\", () => pm.expect(pm.response.json().monto).to.be.closeTo(50, 0.001));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cajeros/operaciones/retiro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cajeros",
+                "operaciones",
+                "retiro"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCajero}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sesionCajaId\": \"{{sesionId}}\",\n  \"numeroCuenta\": \"{{cuentaDemo}}\",\n  \"monto\": 50.0,\n  \"cedulaTitular\": \"{{cedulaTitularDemo}}\",\n  \"autorizacionId\": null,\n  \"referencia\": \"Postman flujo 90\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.2 · Saldo después del retiro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const inicial = Number(pm.collectionVariables.get(\"saldoInicial\"));",
+                  "pm.test(\"El saldo quedó en +50.00 (100 - 50)\", () =>",
+                  "    pm.expect(pm.response.json().saldoDisponible).to.be.closeTo(inicial + 50, 0.001));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cuentas/{{cuentaDemo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cuentas",
+                "{{cuentaDemo}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCajero}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "5.1 · Arqueo y cierre cuadrado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Teórico: 720 + 100 - 50 = 770.00. Conteo: 6 x 100 + 8 x 20 + 1 x 10 = 770.00",
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "const arqueo = pm.response.json();",
+                  "pm.test(\"Diferencia 0.00\", () => pm.expect(arqueo.diferencia).to.be.closeTo(0, 0.001));",
+                  "pm.test(\"Estado CERRADA_CUADRADA\", () => pm.expect(arqueo.estado).to.eql(\"CERRADA_CUADRADA\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cajeros/sesiones/{{sesionId}}/arqueo-cierre",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cajeros",
+                "sesiones",
+                "{{sesionId}}",
+                "arqueo-cierre"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCajero}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conteoFisico\": [\n    {\n      \"tipo\": \"BILLETE\",\n      \"denominacion\": 100.0,\n      \"cantidad\": 6\n    },\n    {\n      \"tipo\": \"BILLETE\",\n      \"denominacion\": 20.0,\n      \"cantidad\": 8\n    },\n    {\n      \"tipo\": \"BILLETE\",\n      \"denominacion\": 10.0,\n      \"cantidad\": 1\n    }\n  ],\n  \"justificacion\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Contrato de spec-0005 (sección 10, ilustrativo). Ajustar si el PR de arqueo (#48) lo cambia."
+          }
+        },
+        {
+          "name": "5.2 · Resumen del cuadre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const resumen = pm.response.json();",
+                  "pm.test(\"Saldo teórico 770.00\", () => pm.expect(resumen.saldoTeoricoSistema).to.be.closeTo(770, 0.001));",
+                  "pm.test(\"Total físico 770.00\", () => pm.expect(resumen.totalFisico).to.be.closeTo(770, 0.001));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cajeros/sesiones/{{sesionId}}/resumen-cuadre",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cajeros",
+                "sesiones",
+                "{{sesionId}}",
+                "resumen-cuadre"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCajero}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "6.1 · Login del auditor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"Devuelve accessToken\", () => pm.expect(cuerpo.accessToken).to.be.a(\"string\").and.not.empty);",
+                  "pm.test(\"Tiene el rol ROLE_AUDITOR\", () => pm.expect(cuerpo.roles).to.include(\"ROLE_AUDITOR\"));",
+                  "pm.collectionVariables.set(\"tokenAuditor\", cuerpo.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificacion\": \"{{usuarioAuditor}}\",\n  \"clave\": \"{{clavePrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6.2 · Buscar las operaciones del cajero",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Los eventos llegan por RabbitMQ (Outbox cada 2 s): se esperan 5 s antes de consultar.",
+                  "setTimeout(() => {}, 5000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const tipos = pm.response.json().datos.map(r => r.tipoOperacion.toLowerCase());",
+                  "pm.test(\"Aparece el depósito\", () => pm.expect(tipos.some(t => t.includes(\"deposito\"))).to.be.true);",
+                  "pm.test(\"Aparece el retiro\", () => pm.expect(tipos.some(t => t.includes(\"retiro\"))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auditoria/consultas?usuarioId={{cajeroId}}&tamanio=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auditoria",
+                "consultas"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{cajeroId}}"
+                },
+                {
+                  "key": "tamanio",
+                  "value": "50"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAuditor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "6.3 · Verificar la cadena de hashes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"La bitácora está íntegra\", () => pm.expect(pm.response.json().integra).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auditoria/verificacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auditoria",
+                "verificacion"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAuditor}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         }

@@ -10,6 +10,10 @@ public static class TipoOperacion
     public const string Retiro = "RETIRO";
     public const string Transferencia = "TRANSFERENCIA";
     public const string Login = "LOGIN";
+    public const string CierreCaja = "CIERRE_CAJA";
+    public const string Reverso = "REVERSO";
+    public const string SolicitudCredito = "SOLICITUD_CREDITO";
+    public const string GestionUsuario = "GESTION_USUARIO";
 
     public static readonly IReadOnlySet<string> Todos = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -18,6 +22,10 @@ public static class TipoOperacion
         Retiro,
         Transferencia,
         Login,
+        CierreCaja,
+        Reverso,
+        SolicitudCredito,
+        GestionUsuario,
     };
 
     public static bool EsValido(string? tipo) =>

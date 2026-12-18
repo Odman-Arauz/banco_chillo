@@ -17,6 +17,11 @@ public sealed class RegistroAuditoriaRepositorio(AuditoriaDbContext db) : IRegis
     public Task<bool> ExisteEventoAsync(Guid eventoId, CancellationToken ct) =>
         db.RegistrosAuditoria.AnyAsync(r => r.EventoId == eventoId, ct);
 
+    public Task<RegistroAuditoria?> ObtenerPorIdAsync(long id, CancellationToken ct) =>
+        db.RegistrosAuditoria
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == id, ct);
+
     public void Agregar(RegistroAuditoria registro) => db.RegistrosAuditoria.Add(registro);
 
     public async Task<(IReadOnlyList<RegistroAuditoria> Datos, int Total)> ConsultarAsync(

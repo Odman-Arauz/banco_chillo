@@ -261,6 +261,58 @@ public sealed class OperacionesVentanillaTests
     }
 
     [Fact]
+    public async Task Consulta_de_operaciones_filtra_por_cajero_y_enmascara_cuenta()
+    {
+        var (repo, _, _, depositoHandler, _, _) = CrearEscenario();
+        await depositoHandler.Handle(
+            new RegistrarDepositoComando(
+                SesionId,
+                CuentaDemo,
+                75.00m,
+                Guid.NewGuid(),
+                CajeroId,
+                null,
+                null),
+            CancellationToken.None);
+
+        var handler = new ConsultarOperacionesHandler(repo);
+        var propias = await handler.Handle(
+            new ConsultarOperacionesConsulta(null, null, null, null, 1, 20, CajeroId),
+            CancellationToken.None);
+        var ajenas = await handler.Handle(
+            new ConsultarOperacionesConsulta(null, null, null, null, 1, 20, SupervisorId),
+            CancellationToken.None);
+
+        propias.Datos.Should().ContainSingle()
+            .Which.NumeroCuenta.Should().Be("******0001");
+        propias.Datos.Single().NumeroCuenta.Should().NotContain(CedulaDemo);
+        ajenas.Total.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Cajero_no_puede_consultar_comprobante_ajeno()
+    {
+        var (repo, _, _, depositoHandler, _, _) = CrearEscenario();
+        var comprobante = await depositoHandler.Handle(
+            new RegistrarDepositoComando(
+                SesionId,
+                CuentaDemo,
+                75.00m,
+                Guid.NewGuid(),
+                CajeroId,
+                null,
+                null),
+            CancellationToken.None);
+        var handler = new ConsultarComprobanteHandler(repo);
+
+        var accion = () => handler.Handle(
+            new ConsultarComprobanteConsulta(comprobante.OperacionId, SupervisorId, false),
+            CancellationToken.None);
+
+        await accion.Should().ThrowAsync<ExcepcionAutorizacionRequerida>();
+    }
+
+    [Fact]
     public void Monto_con_mas_de_dos_decimales_es_rechazado_en_dominio_y_validador()
     {
         var accionDominio = () => CalculadorSaldoGaveta.ValidarMonto(10.123m);

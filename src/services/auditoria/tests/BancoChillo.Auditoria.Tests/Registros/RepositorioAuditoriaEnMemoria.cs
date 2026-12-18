@@ -20,6 +20,9 @@ internal sealed class RepositorioAuditoriaEnMemoria : IRegistroAuditoriaReposito
     public Task<bool> ExisteEventoAsync(Guid eventoId, CancellationToken ct) =>
         Task.FromResult(_registros.Any(r => r.EventoId == eventoId));
 
+    public Task<RegistroAuditoria?> ObtenerPorIdAsync(long id, CancellationToken ct) =>
+        Task.FromResult(_registros.FirstOrDefault(r => r.Id == id));
+
     public void Agregar(RegistroAuditoria registro)
     {
         typeof(RegistroAuditoria)

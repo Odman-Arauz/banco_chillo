@@ -124,6 +124,61 @@ public sealed class OperacionesController(ISender mediator) : ControllerBase
         return StatusCode(StatusCodes.Status201Created, autorizacion);
     }
 
+    [HttpGet]
+    [Authorize(Roles = RolesBancarios.Cajero + "," + RolesBancarios.SupervisorCaja + "," + RolesBancarios.Administracion)]
+    [ProducesResponseType(typeof(OperacionesPaginadasDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<OperacionesPaginadasDto>> Consultar(
+        [FromQuery] Guid? sesionId,
+        [FromQuery] string? tipo,
+        [FromQuery] DateTimeOffset? desde,
+        [FromQuery] DateTimeOffset? hasta,
+        [FromQuery] int pagina = 1,
+        [FromQuery] int tamanio = 20,
+        CancellationToken ct = default)
+    {
+        var usuarioId = ObtenerUsuarioId();
+        var puedeVerTodas = !User.IsInRole(RolesBancarios.Cajero)
+                            || User.IsInRole(RolesBancarios.SupervisorCaja)
+                            || User.IsInRole(RolesBancarios.Admin)
+                            || User.IsInRole(RolesBancarios.SuperAdmin);
+
+        var resultado = await mediator.Send(
+            new ConsultarOperacionesConsulta(
+                sesionId,
+                tipo,
+                desde,
+                hasta,
+                pagina,
+                tamanio,
+                puedeVerTodas ? null : usuarioId),
+            ct);
+
+        return Ok(resultado);
+    }
+
+    [HttpGet("{id:guid}/comprobante")]
+    [Authorize(Roles = RolesBancarios.Cajero + "," + RolesBancarios.SupervisorCaja + "," + RolesBancarios.Administracion)]
+    [ProducesResponseType(typeof(ComprobanteOperacionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ComprobanteOperacionDto>> ConsultarComprobante(
+        Guid id,
+        CancellationToken ct)
+    {
+        var usuarioId = ObtenerUsuarioId();
+        var puedeVerTodas = User.IsInRole(RolesBancarios.SupervisorCaja)
+                            || User.IsInRole(RolesBancarios.Admin)
+                            || User.IsInRole(RolesBancarios.SuperAdmin);
+
+        var resultado = await mediator.Send(
+            new ConsultarComprobanteConsulta(id, usuarioId, puedeVerTodas),
+            ct);
+
+        return Ok(resultado);
+    }
+
     private static Guid ParsearClaveIdempotencia(string? idempotencyKey)
     {
         if (!Guid.TryParse(idempotencyKey, out var clave) || clave == Guid.Empty)

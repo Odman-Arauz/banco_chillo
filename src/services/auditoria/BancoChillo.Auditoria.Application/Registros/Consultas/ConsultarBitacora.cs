@@ -1,4 +1,5 @@
 using BancoChillo.Auditoria.Domain.Registros;
+using BancoChillo.BuildingBlocks.Application;
 using FluentValidation;
 using MediatR;
 
@@ -17,6 +18,23 @@ public sealed record BitacoraPaginadaDto(
     IReadOnlyList<RegistroAuditoriaDto> Datos,
     int Pagina,
     int Total);
+
+public sealed record ConsultarRegistroPorIdConsulta(long Id)
+    : IRequest<RegistroAuditoriaDto>;
+
+public sealed class ConsultarRegistroPorIdHandler(IRegistroAuditoriaRepositorio repositorio)
+    : IRequestHandler<ConsultarRegistroPorIdConsulta, RegistroAuditoriaDto>
+{
+    public async Task<RegistroAuditoriaDto> Handle(
+        ConsultarRegistroPorIdConsulta consulta,
+        CancellationToken ct)
+    {
+        var registro = await repositorio.ObtenerPorIdAsync(consulta.Id, ct)
+                       ?? throw new ExcepcionNoEncontrado("Registro de auditoría", consulta.Id);
+
+        return RegistroAuditoriaDto.DesdeEntidad(registro);
+    }
+}
 
 public sealed class ConsultarBitacoraValidador : AbstractValidator<ConsultarBitacoraConsulta>
 {

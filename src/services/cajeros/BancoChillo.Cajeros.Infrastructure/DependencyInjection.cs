@@ -4,6 +4,7 @@ using BancoChillo.Cajeros.Domain.Operaciones;
 using BancoChillo.Cajeros.Infrastructure.Persistencia;
 using BancoChillo.Cajeros.Infrastructure.Persistencia.Repositorios;
 using BancoChillo.Cajeros.Infrastructure.Servicios;
+using BancoChillo.Cajeros.Infrastructure.Mensajeria;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,8 @@ public static class DependencyInjection
 
         services.AddScoped<IAgenciaRepositorio, AgenciaRepositorio>();
         services.AddScoped<IOperacionVentanillaRepositorio, OperacionVentanillaRepositorio>();
+        services.AddScoped<IPublicadorEventos, PublicadorEventosCajeros>();
+        services.AddHostedService<DespachadorOutboxCajeros>();
 
         var urlCuentas = configuracion["Servicios:Cuentas"] ?? "http://localhost:5003";
         services.AddHttpClient<IClienteCuentas, ClienteCuentas>(cliente =>

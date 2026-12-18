@@ -15,4 +15,14 @@ public interface IOperacionVentanillaRepositorio
     Task<bool> AutorizacionYaUtilizadaAsync(Guid autorizacionId, CancellationToken ct);
     void AgregarAutorizacion(AutorizacionRetiro autorizacion);
     Task GuardarCambiosAsync(CancellationToken ct);
+    Task<(IReadOnlyList<OperacionVentanilla> Datos, int Total)> ConsultarOperacionesAsync(
+        Guid? cajeroId,
+        Guid? sesionId,
+        string? tipo,
+        DateTimeOffset? desde,
+        DateTimeOffset? hasta,
+        int pagina,
+        int tamanio,
+        CancellationToken ct);
+    Task<OperacionVentanilla?> ObtenerOperacionPorIdAsync(Guid id, CancellationToken ct);
 }

@@ -37,7 +37,8 @@ public sealed class RegistrarRetiroValidador : AbstractValidator<RegistrarRetiro
 public sealed class RegistrarRetiroHandler(
     IOperacionVentanillaRepositorio repositorio,
     IClienteCuentas clienteCuentas,
-    TimeProvider reloj) : IRequestHandler<RegistrarRetiroComando, ComprobanteOperacionDto>
+    TimeProvider reloj,
+    IPublicadorEventos? publicadorEventos = null) : IRequestHandler<RegistrarRetiroComando, ComprobanteOperacionDto>
 {
     public Task<ComprobanteOperacionDto> Handle(RegistrarRetiroComando comando, CancellationToken ct) =>
         repositorio.EjecutarEnTransaccionAsync(ctTx => ProcesarRetiroAsync(comando, ctTx), ct);
@@ -172,6 +173,18 @@ public sealed class RegistrarRetiroHandler(
             ahora);
 
         repositorio.AgregarOperacion(operacion);
+        publicadorEventos?.Encolar(
+            operacion.Id,
+            "cajeros.retiro.registrado",
+            new
+            {
+                operacionId = operacion.Id,
+                monto = operacion.Monto,
+                cuenta = ComprobanteOperacionDto.EnmascararCuenta(operacion.NumeroCuenta),
+                socioUsuarioId = (Guid?)null,
+            },
+            comando.CajeroId,
+            ahora);
         await repositorio.GuardarCambiosAsync(ct);
 
         return ComprobanteOperacionDto.DesdeEntidad(operacion);

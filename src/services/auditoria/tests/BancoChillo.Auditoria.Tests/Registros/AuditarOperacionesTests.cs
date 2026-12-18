@@ -1,5 +1,6 @@
 using BancoChillo.Auditoria.Application.Registros.Comandos;
 using BancoChillo.Auditoria.Application.Registros.Consultas;
+using BancoChillo.Auditoria.Application.Registros;
 using BancoChillo.Auditoria.Domain.Registros;
 using BancoChillo.BuildingBlocks.Application;
 using FluentAssertions;
@@ -146,5 +147,75 @@ public sealed class AuditarOperacionesTests
         resultado.IsValid.Should().BeFalse();
         resultado.Errors.Should().Contain(e => e.PropertyName == nameof(RegistrarEventoComando.TipoOperacion));
         resultado.Errors.Should().Contain(e => e.PropertyName == nameof(RegistrarEventoComando.DatosDespues));
+    }
+
+    [Fact]
+    public async Task Cadena_permanece_valida_despues_de_20_eventos()
+    {
+        var repositorio = new RepositorioAuditoriaEnMemoria();
+        var registrar = new RegistrarEventoHandler(repositorio);
+        var verificar = new VerificarIntegridadHandler(repositorio);
+
+        for (var i = 0; i < 20; i++)
+        {
+            await registrar.Handle(
+                ComandoValido(
+                    tipoOperacion: i % 2 == 0 ? TipoOperacion.Deposito : TipoOperacion.Retiro),
+                CancellationToken.None);
+        }
+
+        var resultado = await verificar.Handle(new VerificarIntegridadConsulta(), CancellationToken.None);
+
+        resultado.Integra.Should().BeTrue();
+        resultado.PrimerIdAlterado.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Consulta_por_id_devuelve_antes_despues_y_404_si_no_existe()
+    {
+        var repositorio = new RepositorioAuditoriaEnMemoria();
+        var registrar = new RegistrarEventoHandler(repositorio);
+        var consultar = new ConsultarRegistroPorIdHandler(repositorio);
+        var creado = await registrar.Handle(
+            ComandoValido(datosDespues: """{"cuenta":"******0001","monto":100.00}"""),
+            CancellationToken.None);
+
+        var encontrado = await consultar.Handle(
+            new ConsultarRegistroPorIdConsulta(creado.Id),
+            CancellationToken.None);
+
+        encontrado.DatosDespues.Should().Contain("******0001");
+        var accion = () => consultar.Handle(
+            new ConsultarRegistroPorIdConsulta(999999),
+            CancellationToken.None);
+        await accion.Should().ThrowAsync<ExcepcionNoEncontrado>();
+    }
+
+    [Theory]
+    [InlineData("auth.sesion.iniciada", TipoOperacion.Login)]
+    [InlineData("cajeros.caja.abierta", TipoOperacion.AperturaCaja)]
+    [InlineData("cajeros.caja.cerrada", TipoOperacion.CierreCaja)]
+    [InlineData("cajeros.deposito.registrado", TipoOperacion.Deposito)]
+    [InlineData("cajeros.retiro.registrado", TipoOperacion.Retiro)]
+    [InlineData("transacciones.transferencia.completada", TipoOperacion.Transferencia)]
+    public void Mapeador_convierte_routing_key_al_tipo_de_auditoria(string routingKey, string tipoEsperado)
+    {
+        MapeadorTipoOperacion.Mapear(routingKey).Should().Be(tipoEsperado);
+    }
+
+    [Fact]
+    public void Mapeador_rechaza_routing_key_desconocida()
+    {
+        MapeadorTipoOperacion.Mapear("servicio.evento.desconocido").Should().BeNull();
+    }
+
+    [Fact]
+    public void Quinto_fallo_envia_evento_a_cola_de_fallidos()
+    {
+        var politica = new PoliticaReintentosEvento();
+
+        politica.DebeEnviarAFallidos(1).Should().BeFalse();
+        politica.DebeEnviarAFallidos(4).Should().BeFalse();
+        politica.DebeEnviarAFallidos(5).Should().BeTrue();
     }
 }

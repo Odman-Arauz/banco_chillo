@@ -82,9 +82,11 @@ builder.Services.AddHttpClient(VerificadorSaludServicios.NombreCliente);
 var app = builder.Build();
 
 // Orden de middlewares (spec-0002, sección 9.4 actualizada en la sección 14):
-// 1. IP real  2. registro de peticiones  3. CORS  4. rate limiting  5. endpoints / proxy
+// 1. IP real  2. correlación (spec-0052)  3. registro de peticiones  4. CORS  5. rate limiting  6. endpoints / proxy
+// La correlación va antes del registro para que cada línea del log lleve el id, incluso las respuestas 429.
 // Sin UseHttpsRedirection: en local se usa HTTP y en Render el TLS lo termina la plataforma.
 app.UseForwardedHeaders();
+app.UseMiddleware<CorrelacionMiddleware>();
 app.UseMiddleware<RegistroPeticionesMiddleware>();
 app.UseCors();
 app.UseRateLimiter();

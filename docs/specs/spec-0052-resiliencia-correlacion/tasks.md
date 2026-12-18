@@ -7,7 +7,7 @@
 ## Tareas
 
 - [x] **T1:** Escribir esta spec (spec, plan y tareas).
-- [ ] **T2:** Identificador de correlación en el Gateway.
+- [x] **T2:** Identificador de correlación en el Gateway.
 - [ ] **T3:** Identificador de correlación en los servicios .NET, logs y ProblemDetails.
 - [ ] **T4:** `correlacionId` automático en los eventos del Outbox.
 - [ ] **T5:** Clientes HTTP resilientes y `TokenServicioHandler`.

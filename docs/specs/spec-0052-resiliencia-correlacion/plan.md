@@ -7,10 +7,10 @@
 
 ## 1. Archivos por capa
 
-- [ ] **Gateway:** `Middlewares/CorrelacionMiddleware.cs`; `Program.cs` (orden de middlewares, `IncludeScopes`).
+- [x] **Gateway:** `Middlewares/CorrelacionMiddleware.cs`; `Program.cs` (orden de middlewares); `RegistroPeticionesMiddleware` agrega el id a su línea de log.
 - [ ] **BuildingBlocks.Domain:** `Correlacion.cs` (id actual con `AsyncLocal`).
 - [ ] **BuildingBlocks.Infrastructure:**
-  - `Correlacion/CorrelacionMiddleware.cs` y su activación en `UsarBaseApi()`; `IncludeScopes` en `AgregarBaseApi()`.
+  - `Correlacion/CorrelacionMiddleware.cs` y su activación en `UsarBaseApi()`; el id dentro de los mensajes de log.
   - `ManejadorExcepcionesGlobal.cs`: `correlacionId` en el ProblemDetails.
   - `Http/ExtensionesClienteServicio.cs` (`AgregarClienteServicio`), `Http/TokenServicioHandler.cs`, `Http/PropagadorCorrelacionHandler.cs`, `Http/PoliticaResiliencia.cs`.
   - Paquete `Microsoft.Extensions.Http.Resilience`.

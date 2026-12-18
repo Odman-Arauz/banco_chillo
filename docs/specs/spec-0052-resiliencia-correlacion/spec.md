@@ -102,12 +102,12 @@ Característica: Correlación y resiliencia entre microservicios
 
 | Pieza | Dónde | Qué hace |
 |---|---|---|
-| `CorrelacionMiddleware` (Gateway) | `src/gateway/.../Middlewares/` | Lee o genera el UUID, lo escribe en la petición que YARP reenvía y en la respuesta, y abre un scope de log. Va antes del registro de peticiones |
+| `CorrelacionMiddleware` (Gateway) | `src/gateway/.../Middlewares/` | Lee o genera el UUID, lo escribe en la petición que YARP reenvía y en la respuesta, y lo agrega a la línea del registro de peticiones (`[correlacion <id>]`). Va antes del registro de peticiones y del rate limit, así también los 429 llevan el id |
 | `Correlacion` | `BuildingBlocks.Domain` | Guarda el id de la operación actual (`AsyncLocal`), sin depender de ASP.NET. Lo leen Infrastructure y Mensajeria |
 | `CorrelacionMiddleware` (servicios) | `BuildingBlocks.Infrastructure` | Activado en `UsarBaseApi()`. Mismo comportamiento que en el Gateway; si un servicio se llama directo (sin Gateway), también genera el id |
 | `ManejadorExcepcionesGlobal` | `BuildingBlocks.Infrastructure` | Agrega `correlacionId` al ProblemDetails |
 | `PublicadorEventos` | `BuildingBlocks.Mensajeria` | Si el evento no trae `CorrelacionId`, usa el de la operación actual |
-| Logs | Gateway y `AgregarBaseApi()` | `IncludeScopes = true` en la consola: sin esto el id no se imprime |
+| Logs | Gateway y servicios | El id va **dentro del mensaje**. No se activa `IncludeScopes` en la consola: imprimiría también el scope de ASP.NET con la ruta completa sin enmascarar (cédulas, cuentas), contra RG-05 de spec-0002 |
 
 ### 5.2 Clientes HTTP resilientes — `BuildingBlocks.Infrastructure/Http/`
 

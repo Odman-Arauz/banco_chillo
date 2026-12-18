@@ -15,7 +15,7 @@
   - `Http/ExtensionesClienteServicio.cs` (`AgregarClienteServicio`), `Http/TokenServicioHandler.cs`, `Http/PropagadorCorrelacionHandler.cs`, `Http/PoliticaResiliencia.cs`.
   - Paquete `Microsoft.Extensions.Http.Resilience`.
 - [ ] **BuildingBlocks.Security:** `RolesBancarios.Servicio = "ROLE_SERVICIO"`.
-- [ ] **BuildingBlocks.Mensajeria:** `PublicadorEventos` completa `CorrelacionId`.
+- [x] **BuildingBlocks.Mensajeria:** `PublicadorEventos` completa `CorrelacionId`.
 - [ ] **Cajeros:** reemplazar el `HttpClient` de `ClienteCuentas` por `AgregarClienteServicio` cuando #78 (Josué) esté en `develop`. Sin cambiar sus reglas.
 - [ ] **docs:** ADR-0009 (sección de reintentos HTTP e idempotencia); `docs/postman/` carpeta "90 · Flujo completo del día".
 - [ ] **Node (Notificaciones):** middleware equivalente, coordinado con Mateo en #55.

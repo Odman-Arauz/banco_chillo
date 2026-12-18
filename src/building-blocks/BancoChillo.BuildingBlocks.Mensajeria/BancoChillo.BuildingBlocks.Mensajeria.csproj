@@ -14,4 +14,9 @@
     <PackageReference Include="RabbitMQ.Client" Version="7.3.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Solo para leer Correlacion.Actual (spec-0052). Domain no tiene dependencias externas. -->
+    <ProjectReference Include="..\BancoChillo.BuildingBlocks.Domain\BancoChillo.BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
+
 </Project>

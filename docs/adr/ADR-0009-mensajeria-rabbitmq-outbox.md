@@ -98,4 +98,48 @@ compartida `src/building-blocks/BancoChillo.BuildingBlocks.Mensajeria/` para que
   registros contables.
 - Un servicio más que operar. En local ya está en `docker-compose.yml`; la opción para la nube (Render gratuito no
   ofrece RabbitMQ) se decide en el Issue #59 y se anotará en este ADR.
-- Las reglas de reintentos para las llamadas **HTTP** entre servicios se agregan a este ADR en el Issue #52.
+- Las reglas de reintentos para las llamadas **HTTP** entre servicios están en la sección 5 (Issue #52).
+
+---
+
+## 5. Llamadas HTTP entre servicios: reintentos e idempotencia (Issue #52)
+
+Los eventos cubren lo que **puede esperar** (auditoría, notificaciones). Lo que necesita respuesta **en el momento**
+(Cajeros pregunta a Cuentas si el depósito se aplicó) sigue siendo HTTP. Esas llamadas usan
+`AgregarClienteServicio` de `BuildingBlocks.Infrastructure` ([spec-0052](../specs/spec-0052-resiliencia-correlacion/spec.md)).
+
+### Decisión
+
+| Regla | Valor | Motivo |
+|---|---|---|
+| Tiempo por intento / total | 3 s / 10 s | El cajero recibe respuesta rápido aunque haya reintentos |
+| Reintentos | 2, espera exponencial con variación al azar | Supera fallos pasajeros sin golpear al servicio a la vez |
+| Qué se reintenta | 5xx, 408, error de red o timeout | Un 4xx (400, 401, 404, 409, 422) daría el mismo error otra vez |
+| Qué métodos | GET, HEAD, PUT, DELETE, OPTIONS; **POST solo con `Idempotency-Key`** | Repetir un POST sin clave podría duplicar dinero |
+| Circuit breaker | Se abre con 50 % de fallos en mínimo 10 llamadas; 15 s abierto | No seguir llamando a un servicio caído; fallar rápido con 503 |
+| Identidad | JWT propio con `ROLE_SERVICIO`, renovado 1 min antes de vencer | No reenviar el token del usuario |
+| Seguimiento | `X-Correlacion-Id` en la llamada y `correlacionId` en los eventos | Encontrar una operación en los logs de todos los servicios |
+
+### Idempotencia: la regla que une HTTP y eventos
+
+Los dos caminos pueden entregar **la misma operación más de una vez**: el Outbox reenvía un evento si no recibió
+confirmación, y el cliente HTTP reintenta un POST con `Idempotency-Key`. Por eso el que recibe debe reconocer la repetición:
+
+- **Consumidor de eventos:** descarta un `eventoId` que ya procesó.
+- **Endpoint HTTP que cambia dinero:** guarda la `Idempotency-Key` (en Cuentas, `idOperacionOrigen`) y, si llega otra vez,
+  devuelve el resultado anterior sin aplicar nada nuevo.
+
+### Opciones consideradas
+
+- **Sin reintentos:** simple, pero un fallo de 1 segundo haría fallar el depósito. Descartado.
+- **`AddStandardResilienceHandler` (política estándar de Microsoft):** reintenta también los POST sin clave y trata el
+  429 como temporal. Descartado: preferimos una política propia, corta y explicable regla por regla.
+- **Política propia con `Microsoft.Extensions.Http.Resilience` (Polly 8):** elegida.
+
+### Consecuencias
+
+- **Positivas:** un servicio caído no tumba a los demás; la configuración es una sola línea y es igual en todos los servicios.
+- **Negativas:** cada servicio que llama debe traducir "no disponible" (`PoliticaResiliencia.EsServicioNoDisponible`) a 503;
+  los servicios que **reciben** un POST con `Idempotency-Key` deben implementar la deduplicación, o los reintentos no son seguros.
+- **Seguridad:** los servicios pueden firmar tokens `ROLE_SERVICIO` porque comparten el secreto JWT (HMAC). Si en el futuro
+  se separan los secretos, los tokens de servicio deberán emitirse desde Auth.

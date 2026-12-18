@@ -81,6 +81,41 @@ public sealed class GatewayIntegracionTests
     }
 
     [Fact]
+    public async Task Mfa_verificar_la_peticion_11_dentro_del_minuto_devuelve_429_con_retry_after()
+    {
+        await using var gateway = CrearGateway();
+        var cliente = gateway.CreateClient();
+        var codigos = new List<HttpStatusCode>();
+        HttpResponseMessage? ultima = null;
+
+        for (var i = 1; i <= 11; i++)
+        {
+            ultima = await cliente.PostAsync("/api/v1/auth/mfa/verificar", content: null);
+            codigos.Add(ultima.StatusCode);
+        }
+
+        codigos.Take(10).Should().NotContain(HttpStatusCode.TooManyRequests);
+        codigos[10].Should().Be(HttpStatusCode.TooManyRequests);
+        ultima!.Headers.RetryAfter.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Los_limites_de_login_y_mfa_tienen_contadores_separados()
+    {
+        await using var gateway = CrearGateway();
+        var cliente = gateway.CreateClient();
+        for (var i = 1; i <= 11; i++)
+        {
+            await cliente.PostAsync("/api/v1/auth/login", content: null);
+        }
+
+        var respuestaMfa = await cliente.PostAsync("/api/v1/auth/mfa/verificar", content: null);
+
+        respuestaMfa.StatusCode.Should().NotBe(HttpStatusCode.TooManyRequests,
+            "agotar el login no debe bloquear la verificación MFA");
+    }
+
+    [Fact]
     public async Task Health_agregado_responde_200_con_gateway_healthy_y_servicios_caidos_unhealthy()
     {
         await using var gateway = CrearGateway();

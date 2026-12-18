@@ -10,6 +10,8 @@
 - Domain: `Denominacion`, `AsignacionVentanilla`, `SesionCaja`, `AperturaDenominacion` y transiciones `Ocupar`/`Liberar` de `Ventanilla`.
 - Application: listado de denominaciones, asignación, apertura y consulta de sesión activa, con validadores y DTOs.
 - Infrastructure: mapeos EF, DbSets, repositorio de flujo de caja y registro DI.
+- SQL: índice único parcial por `cajero_id` para proteger asignaciones vigentes concurrentes.
+- Script incremental: `database/schema/03-cajeros/05-asignacion-cajero.sql`, ejecutado después de los esquemas #20/#22.
 - API: catálogo, asignación, apertura y consulta activa con autorización y claim `sub`.
 - Tests: reglas de dominio y casos de uso con repositorios en memoria.
 

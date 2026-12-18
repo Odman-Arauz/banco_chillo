@@ -18,6 +18,7 @@ La operación de apertura persiste la sesión, sus líneas inmutables de denomin
 ## 2. Reglas de negocio
 
 - Un cajero solo puede tener una asignación vigente; una ventanilla solo puede tener una asignación vigente.
+- Ambas reglas de unicidad se refuerzan con índices únicos parciales sobre las asignaciones cuyo `vigente_hasta` es `NULL`.
 - Solo una ventanilla `DISPONIBLE` puede asignarse. La asignación registra al usuario administrativo/supervisor que la realizó y su fecha de vigencia.
 - La apertura requiere que el cajero autenticado tenga asignada la ventanilla solicitada y no tenga otra sesión `ABIERTA`.
 - La ventanilla debe estar `DISPONIBLE`; al abrir la caja cambia a `OCUPADA` dentro de la misma persistencia que la sesión y el desglose.
@@ -98,4 +99,4 @@ Característica: Asignación y apertura de caja
 
 ## 6. Persistencia y dependencias
 
-Las tablas `denominaciones`, `asignaciones_ventanilla`, `apertura_denominaciones`, los estados y los índices únicos parciales se definen en el PR del issue #20. El PR de este issue se apila sobre el CRUD del #21 y debe integrarse después de #20 y #21.
+Las tablas `denominaciones`, `asignaciones_ventanilla`, `apertura_denominaciones`, los estados y el índice parcial por ventanilla se definen en el PR del issue #20. Este issue agrega el índice parcial complementario por cajero en `05-asignacion-cajero.sql`. El PR se apila sobre el CRUD del #21 y debe integrarse después de #20 y #21.

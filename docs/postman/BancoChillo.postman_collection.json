@@ -80,6 +80,34 @@
       "value": ""
     },
     {
+      "key": "agenciaDemoId",
+      "value": "1"
+    },
+    {
+      "key": "cajeroDemoId",
+      "value": ""
+    },
+    {
+      "key": "ventanillaDemoId",
+      "value": ""
+    },
+    {
+      "key": "denominacionBillete20",
+      "value": ""
+    },
+    {
+      "key": "denominacionMoneda1",
+      "value": ""
+    },
+    {
+      "key": "asignacionDemoId",
+      "value": ""
+    },
+    {
+      "key": "sesionCajaDemoId",
+      "value": ""
+    },
+    {
       "key": "plantillaId",
       "value": ""
     },
@@ -552,6 +580,188 @@
               "type": "noauth"
             }
           }
+        },
+        {
+          "name": "Apertura y asignación (Issue #46)",
+          "description": "Ejecutar por etapas y cambiar la variable de entorno rol según docs/postman/README.md. Requiere base reiniciada con semillas del cajero demo.",
+          "item": [
+            {
+              "name": "Listar denominaciones activas",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                      "const denominaciones = pm.response.json();",
+                      "const billete = denominaciones.find(d => d.tipo === \"BILLETE\" && Number(d.valor) === 20);",
+                      "const moneda = denominaciones.find(d => d.tipo === \"MONEDA\" && Number(d.valor) === 1);",
+                      "pm.test(\"Incluye billete de 20 y moneda de 1\", () => { pm.expect(billete).to.exist; pm.expect(moneda).to.exist; });",
+                      "if (billete && moneda) { pm.collectionVariables.set(\"denominacionBillete20\", billete.id); pm.collectionVariables.set(\"denominacionMoneda1\", moneda.id); }",
+                      "const token = pm.collectionVariables.get(\"token\");",
+                      "if (token) { const encoded = token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\"); const payload = JSON.parse(atob(encoded + \"=\".repeat((4 - encoded.length % 4) % 4))); pm.collectionVariables.set(\"cajeroDemoId\", payload.sub); }"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/cajeros/denominaciones",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["cajeros", "denominaciones"]
+                }
+              }
+            },
+            {
+              "name": "Listar ventanillas disponibles de AG-001",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                      "const ventanillas = pm.response.json();",
+                      "const disponible = ventanillas.find(v => v.estado === \"DISPONIBLE\");",
+                      "pm.test(\"Hay ventanilla disponible\", () => pm.expect(disponible).to.exist);",
+                      "if (disponible) { pm.collectionVariables.set(\"ventanillaDemoId\", disponible.id); }"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/cajeros/agencias/{{agenciaDemoId}}/ventanillas",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["cajeros", "agencias", "{{agenciaDemoId}}", "ventanillas"]
+                }
+              }
+            },
+            {
+              "name": "Apertura con total cero devuelve 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": ["pm.test(\"400 datos inválidos\", () => pm.response.to.have.status(400));"]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "url": {"raw": "{{baseUrl}}/cajeros/sesiones/apertura", "host": ["{{baseUrl}}"], "path": ["cajeros", "sesiones", "apertura"]},
+                "body": {"mode": "raw", "raw": "{\n  \"ventanillaId\": {{ventanillaDemoId}},\n  \"desglose\": [{ \"denominacionId\": {{denominacionBillete20}}, \"cantidad\": 0 }]\n}", "options": {"raw": {"language": "json"}}}
+              }
+            },
+            {
+              "name": "Apertura sin asignación devuelve 422",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": ["pm.test(\"422 regla de negocio\", () => pm.response.to.have.status(422));"]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "url": {"raw": "{{baseUrl}}/cajeros/sesiones/apertura", "host": ["{{baseUrl}}"], "path": ["cajeros", "sesiones", "apertura"]},
+                "body": {"mode": "raw", "raw": "{\n  \"ventanillaId\": {{ventanillaDemoId}},\n  \"desglose\": [{ \"denominacionId\": {{denominacionBillete20}}, \"cantidad\": 1 }]\n}", "options": {"raw": {"language": "json"}}}
+              }
+            },
+            {
+              "name": "Asignar ventanilla al Cajero Demo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"201 asignación creada\", () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set(\"asignacionDemoId\", pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "url": {"raw": "{{baseUrl}}/cajeros/ventanillas/{{ventanillaDemoId}}/asignaciones", "host": ["{{baseUrl}}"], "path": ["cajeros", "ventanillas", "{{ventanillaDemoId}}", "asignaciones"]},
+                "body": {"mode": "raw", "raw": "{\n  \"cajeroId\": \"{{cajeroDemoId}}\"\n}", "options": {"raw": {"language": "json"}}}
+              }
+            },
+            {
+              "name": "Abrir caja devuelve 201 y saldo 220.00",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"201 sesión abierta\", () => pm.response.to.have.status(201));",
+                      "const sesion = pm.response.json();",
+                      "pm.test(\"Saldo inicial calculado en el servidor\", () => pm.expect(Number(sesion.saldoInicial)).to.eql(220));",
+                      "pm.test(\"Estado ABIERTA\", () => pm.expect(sesion.estado).to.eql(\"ABIERTA\"));",
+                      "pm.collectionVariables.set(\"sesionCajaDemoId\", sesion.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "url": {"raw": "{{baseUrl}}/cajeros/sesiones/apertura", "host": ["{{baseUrl}}"], "path": ["cajeros", "sesiones", "apertura"]},
+                "body": {"mode": "raw", "raw": "{\n  \"ventanillaId\": {{ventanillaDemoId}},\n  \"desglose\": [\n    { \"denominacionId\": {{denominacionBillete20}}, \"cantidad\": 10 },\n    { \"denominacionId\": {{denominacionMoneda1}}, \"cantidad\": 20 }\n  ]\n}", "options": {"raw": {"language": "json"}}}
+              }
+            },
+            {
+              "name": "Segunda apertura del cajero devuelve 409",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": ["pm.test(\"409 conflicto por caja abierta\", () => pm.response.to.have.status(409));"]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "url": {"raw": "{{baseUrl}}/cajeros/sesiones/apertura", "host": ["{{baseUrl}}"], "path": ["cajeros", "sesiones", "apertura"]},
+                "body": {"mode": "raw", "raw": "{\n  \"ventanillaId\": {{ventanillaDemoId}},\n  \"desglose\": [{ \"denominacionId\": {{denominacionBillete20}}, \"cantidad\": 1 }]\n}", "options": {"raw": {"language": "json"}}}
+              }
+            },
+            {
+              "name": "Consultar sesión activa del cajero",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"200 sesión activa\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"La sesión conserva el desglose\", () => pm.expect(pm.response.json().desglose).to.have.lengthOf(2));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {"raw": "{{baseUrl}}/cajeros/sesiones/activa", "host": ["{{baseUrl}}"], "path": ["cajeros", "sesiones", "activa"]}
+              }
+            }
+          ]
         }
       ]
     },

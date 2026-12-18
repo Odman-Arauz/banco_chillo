@@ -1,4 +1,5 @@
 using BancoChillo.Cajeros.Domain.Agencias;
+using BancoChillo.Cajeros.Domain.Sesiones;
 using BancoChillo.Cajeros.Domain.Ventanillas;
 using BancoChillo.Cajeros.Infrastructure.Persistencia;
 using BancoChillo.Cajeros.Infrastructure.Persistencia.Repositorios;
@@ -23,6 +24,7 @@ public static class DependencyInjection
 
         services.AddScoped<IAgenciaRepositorio, AgenciaRepositorio>();
         services.AddScoped<IVentanillaRepositorio, VentanillaRepositorio>();
+        services.AddScoped<IFlujoCajaRepositorio, FlujoCajaRepositorio>();
 
         services.AddHealthChecks().AddDbContextCheck<CajerosDbContext>("postgres");
 

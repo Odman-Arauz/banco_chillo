@@ -43,9 +43,19 @@ docker compose --profile apps up -d --build
 |---|---|
 | 00 · Gateway | `/health`, health agregado de los 7 servicios, rutas configuradas, 404 en ruta inexistente |
 | 01 · Auth | Token de desarrollo + servicio disponible |
-| 02 · Cajeros | CRUD completo de agencias (crea, lee, edita, desactiva) y 401 sin token |
+| 02 · Cajeros | CRUD de agencias, catálogo de denominaciones, asignación de ventanilla y apertura de caja (#46) |
 | 03 · Cuentas · 04 · Transacciones · 05 · Créditos · 06 · Auditoría | Por ahora, que el servicio responda en el health agregado |
 | 07 · Notificaciones | CRUD completo de plantillas |
+
+### Flujo de apertura de caja (Issue #46)
+
+La subcarpeta `Apertura y asignación (Issue #46)` se ejecuta por etapas porque las operaciones requieren dos roles:
+
+1. En el entorno local, configura `rol = ROLE_CAJERO`, borra las variables de colección `token` y `tokenExpira`, y ejecuta `Listar denominaciones`, `Listar ventanillas`, `Apertura con total cero` y `Apertura sin asignación`. La primera petición guarda el claim `sub` del JWT como `cajeroDemoId`, además de los IDs de las denominaciones.
+2. Cambia `rol = ROLE_ADMIN` (o `ROLE_SUPERVISOR_CAJA`), vuelve a borrar `token` y `tokenExpira`, y ejecuta `Asignar ventanilla al Cajero Demo`.
+3. Cambia de nuevo `rol = ROLE_CAJERO`, limpia el token cacheado y ejecuta `Abrir caja`, `Segunda apertura` y `Consultar sesión activa`.
+
+Las pruebas usan la ventanilla disponible de AG-001 y el catálogo sembrado. Para repetirlas desde cero, reinicia la base local con el procedimiento del Issue #46; no reutilices una sesión abierta ni una asignación vigente.
 
 ## 6. Agregar tus requests (cada responsable de módulo)
 

@@ -68,4 +68,24 @@ public sealed class Ventanilla : Entidad<int>
 
         Estado = EstadoVentanilla.Inactiva;
     }
+
+    public void Ocupar()
+    {
+        if (Estado != EstadoVentanilla.Disponible)
+        {
+            throw new ExcepcionDominio("Solo se puede abrir caja en una ventanilla DISPONIBLE.");
+        }
+
+        Estado = EstadoVentanilla.Ocupada;
+    }
+
+    public void Liberar()
+    {
+        if (Estado != EstadoVentanilla.Ocupada)
+        {
+            throw new ExcepcionDominio("Solo se puede liberar una ventanilla OCUPADA.");
+        }
+
+        Estado = EstadoVentanilla.Disponible;
+    }
 }

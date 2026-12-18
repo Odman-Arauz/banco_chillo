@@ -82,4 +82,14 @@ public sealed class RepositorioCuentasEnMemoria : ICuentaRepositorio
 
     public Task<bool> TieneCuentasActivasAsync(Guid socioId, CancellationToken ct) =>
         Task.FromResult(TieneCuentaActiva);
+
+    public Task<ResultadoMovimientoCuenta> RegistrarMovimientoAsync(
+        string numero,
+        string tipo,
+        decimal monto,
+        string referencia,
+        string origen,
+        Guid idOperacionOrigen,
+        CancellationToken ct) =>
+        throw new NotSupportedException();
 }

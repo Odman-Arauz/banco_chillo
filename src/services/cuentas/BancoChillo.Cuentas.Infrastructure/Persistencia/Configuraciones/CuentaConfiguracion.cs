@@ -35,3 +35,24 @@ public sealed class TipoCuentaConfiguracion : IEntityTypeConfiguration<TipoCuent
         builder.Property(x => x.TasaInteresAnual).HasPrecision(7, 4).IsRequired();
     }
 }
+
+public sealed class MovimientoCuentaConfiguracion : IEntityTypeConfiguration<MovimientoCuenta>
+{
+    public void Configure(EntityTypeBuilder<MovimientoCuenta> builder)
+    {
+        builder.ToTable("movimientos");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.Tipo).HasMaxLength(10).IsRequired();
+        builder.Property(x => x.Monto).HasPrecision(14, 2).IsRequired();
+        builder.Property(x => x.SaldoResultante).HasPrecision(14, 2).IsRequired();
+        builder.Property(x => x.Referencia).HasMaxLength(100).IsRequired();
+        builder.Property(x => x.Origen).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.CreadoEn).IsRequired();
+        builder.HasIndex(x => x.IdOperacionOrigen)
+            .IsUnique()
+            .HasDatabaseName("ux_movimientos_id_operacion_origen")
+            .HasFilter("id_operacion_origen IS NOT NULL");
+        builder.HasOne<Cuenta>().WithMany().HasForeignKey(x => x.CuentaId);
+    }
+}

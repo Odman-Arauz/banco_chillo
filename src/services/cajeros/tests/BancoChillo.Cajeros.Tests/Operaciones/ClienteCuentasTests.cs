@@ -25,10 +25,12 @@ public sealed class ClienteCuentasTests
     public async Task RegistrarMovimiento_envia_token_con_role_servicio_y_deserializa_respuesta()
     {
         string? autorizacionRecibida = null;
+        string? rutaRecibida = null;
         var movimientoId = Guid.NewGuid();
         var handler = new ManejadorHttpSimulado(req =>
         {
             autorizacionRecibida = req.Headers.Authorization?.Parameter;
+            rutaRecibida = req.RequestUri?.AbsolutePath;
             return new HttpResponseMessage(HttpStatusCode.Created)
             {
                 Content = JsonContent.Create(new MovimientoCuentaDto(movimientoId, 1350.50m)),
@@ -45,6 +47,7 @@ public sealed class ClienteCuentasTests
 
         respuesta.MovimientoId.Should().Be(movimientoId);
         respuesta.SaldoResultante.Should().Be(1350.50m);
+        rutaRecibida.Should().Be("/api/v1/cuentas/2200000001/movimientos");
 
         autorizacionRecibida.Should().NotBeNullOrWhiteSpace();
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(autorizacionRecibida);
@@ -93,6 +96,35 @@ public sealed class ClienteCuentasTests
         var cuenta = await cliente.ObtenerCuentaAsync("2299999999", CancellationToken.None);
 
         cuenta.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ObtenerCuenta_consulta_detalle_con_la_ruta_de_servicio_cuentas()
+    {
+        string? rutaRecibida = null;
+        var handler = new ManejadorHttpSimulado(req =>
+        {
+            rutaRecibida = req.RequestUri?.AbsolutePath;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new CuentaConsultadaDto(
+                    "2200000001",
+                    "ACTIVA",
+                    "AHORROS",
+                    1350.50m,
+                    "Socio Demo",
+                    "0000000000")),
+            };
+        });
+        var http = new HttpClient(handler) { BaseAddress = new Uri("http://cuentas.local/") };
+        var cliente = new ClienteCuentas(http, CrearGenerador(), NullLogger<ClienteCuentas>.Instance);
+
+        var cuenta = await cliente.ObtenerCuentaAsync("2200000001", CancellationToken.None);
+
+        rutaRecibida.Should().Be("/api/v1/cuentas/2200000001");
+        cuenta.Should().NotBeNull();
+        cuenta!.IdentificacionTitular.Should().Be("0000000000");
+        cuenta.SaldoDisponible.Should().Be(1350.50m);
     }
 
     [Fact]

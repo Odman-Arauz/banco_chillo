@@ -17,3 +17,11 @@ public sealed record CuentaDto(
 }
 
 public sealed record SaldoDto(decimal SaldoDisponible, decimal SaldoContable);
+
+public sealed record CuentaServicioDto(
+    string Numero,
+    string Estado,
+    string Tipo,
+    decimal SaldoDisponible,
+    string Titular,
+    string IdentificacionTitular);

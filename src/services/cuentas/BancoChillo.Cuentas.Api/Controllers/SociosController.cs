@@ -1,6 +1,7 @@
 using BancoChillo.BuildingBlocks.Application;
 using BancoChillo.BuildingBlocks.Security;
 using BancoChillo.Cuentas.Application.Cuentas;
+using BancoChillo.Cuentas.Application.Cuentas.Comandos;
 using BancoChillo.Cuentas.Application.Socios;
 using BancoChillo.Cuentas.Application.Socios.Comandos;
 using BancoChillo.Cuentas.Application.Socios.Consultas;
@@ -89,6 +90,46 @@ public sealed class SociosController(
         return Ok(await mediator.Send(new ObtenerSaldoConsulta(numero), ct));
     }
 
+    [HttpGet("{numero}")]
+    [Authorize(Roles = "ROLE_SERVICIO")]
+    public async Task<ActionResult<CuentaServicioDto>> ObtenerParaServicio(string numero, CancellationToken ct)
+    {
+        var cuenta = await cuentas.ObtenerPorNumeroAsync(numero, ct)
+                     ?? throw new ExcepcionNoEncontrado("Cuenta", numero);
+        var socio = await socios.ObtenerPorIdAsync(cuenta.SocioId, ct)
+                    ?? throw new ExcepcionNoEncontrado("Socio", cuenta.SocioId);
+
+        return Ok(new CuentaServicioDto(
+            cuenta.Numero,
+            cuenta.Estado,
+            cuenta.TipoCuenta.Codigo,
+            cuenta.SaldoDisponible,
+            $"{socio.Nombres} {socio.Apellidos}",
+            socio.Identificacion));
+    }
+
+    [HttpPost("{numero}/movimientos")]
+    [Authorize(Roles = "ROLE_SERVICIO")]
+    [ProducesResponseType(typeof(MovimientoCuentaDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(MovimientoCuentaDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<MovimientoCuentaDto>> RegistrarMovimiento(
+        string numero,
+        RegistrarMovimientoCuentaRequest solicitud,
+        CancellationToken ct)
+    {
+        var resultado = await mediator.Send(new RegistrarMovimientoCuentaComando(
+            numero,
+            solicitud.Tipo,
+            solicitud.Monto,
+            solicitud.Referencia,
+            solicitud.Origen,
+            solicitud.IdOperacionOrigen), ct);
+
+        return resultado.EsReintento
+            ? Ok(resultado.Movimiento)
+            : StatusCode(StatusCodes.Status201Created, resultado.Movimiento);
+    }
+
     private async Task<bool> PuedeConsultarAsync(Guid socioId, CancellationToken ct)
     {
         if (User.IsInRole(RolesBancarios.Admin) ||
@@ -114,3 +155,10 @@ public sealed record ActualizarSocioRequest(
     DateOnly FechaNacimiento,
     string Correo,
     string? Telefono);
+
+public sealed record RegistrarMovimientoCuentaRequest(
+    string Tipo,
+    decimal Monto,
+    string Referencia,
+    string Origen,
+    Guid IdOperacionOrigen);

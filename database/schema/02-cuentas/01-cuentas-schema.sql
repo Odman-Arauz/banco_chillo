@@ -58,6 +58,10 @@ CREATE TABLE IF NOT EXISTS cuentas_bc.movimientos (
 CREATE INDEX IF NOT EXISTS ix_movimientos_cuenta_creado_en
     ON cuentas_bc.movimientos(cuenta_id, creado_en DESC);
 
+CREATE UNIQUE INDEX IF NOT EXISTS ux_movimientos_id_operacion_origen
+    ON cuentas_bc.movimientos(id_operacion_origen)
+    WHERE id_operacion_origen IS NOT NULL;
+
 CREATE OR REPLACE FUNCTION cuentas_bc.impedir_modificacion()
 RETURNS TRIGGER AS $$
 BEGIN

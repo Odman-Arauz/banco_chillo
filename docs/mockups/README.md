@@ -3,9 +3,10 @@
 > **Épica:** feat: interfaz pwa responsiva en react native para ventanilla y administracion #7  
 > **Issue:** #28  
 > **Responsable:** @S0yRai (Diseño y Frontend PWA)  
-> **Guía de Estilo Oficial:** [guia-de-estilo.md](./guia-de-estilo.md)  
-> **Proyecto en Figma (Prototipo Navegable):** ⏳ pendiente de publicar el enlace  
-> **Proyecto en Google Stitch:** ⏳ pendiente de publicar el enlace  
+> **Guía de Estilo Oficial:** [guia-de-estilo.md](./guia-de-estilo.md) · [Lámina PNG](./guia-de-estilo.png)  
+> **Presentación Grupal (PDF):** [presentacion-semana-5.pdf](./presentacion-semana-5.pdf)  
+> **Proyecto en Figma (Prototipo Navegable):** ⏳ pendiente de pegar el enlace público tras conectar los 2 recorridos  
+> **Proyecto en Google Stitch:** ⏳ pendiente de pegar el enlace del proyecto en Stitch  
 
 ---
 
@@ -13,8 +14,8 @@
 
 | Módulo | Pantallas Requeridas | Formato | Responsable | Estado | Carpeta de Archivos |
 |---|---|---|---|---|---|
-| **01 · Guía de Estilo** | Tokens, colores WCAG AA, tipografía, botones, inputs, cards | Lámina / PNG | @S0yRai | ✅ Completada | [`docs/mockups/`](./guia-de-estilo.md) |
-| **02 · Administración (PWA)** | Layout roles, Dashboard, CRUD Agencias, Ventanillas, Modo Offline, Estados | Web 1440px + Móvil | @Ronaldtipan | ✅ 3 pantallas entregadas; faltan layout por rol, modo offline y estados (@S0yRai) | [`docs/mockups/administracion/`](./administracion/) |
+| **01 · Guía de Estilo** | Tokens, colores WCAG AA, tipografía, botones, inputs, cards | Lámina PNG + MD | @S0yRai | ✅ Completada | [`guia-de-estilo.md`](./guia-de-estilo.md) · [`guia-de-estilo.png`](./guia-de-estilo.png) |
+| **02 · Administración (PWA)** | Layout roles, Dashboard, CRUD Agencias, Ventanillas, Modo Offline, Estados | Web 1440px + Móvil | @Ronaldtipan / @S0yRai | ✅ 6 pantallas completas (Admin + layout por rol + offline + estados) | [`docs/mockups/administracion/`](./administracion/) |
 | **03 · Autenticación** | Login, Verificación MFA (6 dígitos), Bloqueo de cuenta | App + Web | @Odman-Arauz | ✅ Entregada | [`docs/mockups/auth/`](./auth/) |
 | **04 · Banca Personal (Socio)** | Posición consolidada, Detalle de movimientos, Transferencia (3 pasos) | App (Móvil) | @MathiasAlex2005 | ⏳ Pendiente | `docs/mockups/banca-personal/` |
 | **05 · Cajeros y Ventanilla** | Apertura de caja, Depósito/Retiro, Arqueo y cierre inmutable | Web 1440px | @jostin1224jp / @MateoPupiales37 | ⏳ Pendiente | `docs/mockups/cajeros/` |
@@ -26,29 +27,15 @@
 
 ## 2. Galería de Pantallas Propias de Administración (PWA)
 
-### 2.1 Layout General por Rol
-- **Escritorio (Admin / Cajero):** Barra lateral izquierda (sidebar) colapsable con fondo `#1E293B`, opciones de navegación con iconos lineales, encabezado superior con perfil de usuario y estado del sistema.
-- **Móvil (Socio):** Barra de navegación inferior (Bottom Navigation Bar) con 4 accesos directos (Inicio, Cuentas, Transferir, Perfil).
-
-### 2.2 Dashboard de Administración
-- Resumen ejecutivo con tarjetas métricas (KPIs): Agencias Activas, Ventanillas Operando, Transacciones del Día, Volumen Total Transaccionado ($ USD).
-- Gráfico de transacciones por hora y listado de actividad reciente.
-
-### 2.3 Gestión de Agencias (Campos reales de `AgenciaDto`)
-- **Lista:** Tabla con columnas Código (`Codigo`), Nombre (`Nombre`), Dirección (`Direccion`), Teléfono (`Telefono`), Ciudad (`Ciudad`), Estado (`Estado`), Acciones.
-- **Formulario Crear/Editar:** Modal / Drawer con validaciones en tiempo real para todos los campos de `AgenciaDto`.
-
-### 2.4 Gestión de Ventanillas por Agencia
-- Vista maestro-detalle: Selección de agencia y visualización de ventanillas asociadas (Ventanilla 1, Ventanilla 2, etc.), cajero asignado, estado (Abierta, Cerrada, En Pausa).
-
-### 2.5 Modo Offline ("Sin Conexión")
-- Detección de pérdida de red en la PWA.
-- Banner informativo superior amarillo (`#F59E0B`), mensaje central con icono de desconexión, catálogo local disponible y bloqueo preventivo de operaciones que requieren autorización online.
-
-### 2.6 Estados Genéricos del Sistema
-- **Vacío (Empty State):** "No hay agencias registradas" con ilustración lineal y botón de acción principal.
-- **Cargando (Loading State):** Skeleton loaders replicando la estructura de las tarjetas y tablas.
-- **Error:** Tarjeta de error con código RFC 7807, descripción clara y botón "Reintentar".
+| Pantalla | Vista / Descripción | Archivo |
+|---|---|---|
+| **Guía de Estilo** | Lámina visual de tokens WCAG 2.2 AA, tipografía, botones, inputs y arqueo | [`guia-de-estilo.png`](./guia-de-estilo.png) |
+| **2.1 Layout General por Rol** | Escritorio 1440 px con sidebar `#1E293B` (Admin/Cajero) + Móvil 390 px con barra inferior (Socio) | [`04-layout-roles-web-movil.png`](./administracion/04-layout-roles-web-movil.png) |
+| **2.2 Dashboard de Administración** | KPIs operativos, estado de los 7 servicios, operaciones por hora | [`01-dashboard.png`](./administracion/01-dashboard.png) |
+| **2.3 Gestión de Agencias** | Tabla con campos reales de `AgenciaDto`, filtros y confirmación de baja lógica | [`02-agencias.png`](./administracion/02-agencias.png) |
+| **2.4 Gestión de Ventanillas** | Formulario nueva ventanilla con estado de validación HTTP `409` | [`03-ventanilla.png`](./administracion/03-ventanilla.png) |
+| **2.5 Modo Offline ("Sin Conexión")** | Banner `#F59E0B`, mensaje claro y bloqueo preventivo de operaciones en vivo | [`05-modo-offline.png`](./administracion/05-modo-offline.png) |
+| **2.6 Estados Genéricos** | Vacío, Cargando (skeleton) y Error RFC 7807 con recuperación >= 44 px | [`06-estados-genericos.png`](./administracion/06-estados-genericos.png) |
 
 ---
 

@@ -39,7 +39,7 @@ export function formatearMovimiento(monto: number, tipo: 'CREDITO' | 'DEBITO'): 
   };
 }
 
-export function calcularTotalConsolidado(saldos: Array<{ saldoDisponible: number }>): number {
+export function calcularTotalConsolidado(saldos: { saldoDisponible: number }[]): number {
   const total = saldos.reduce((acc, cuenta) => acc + (Number(cuenta.saldoDisponible) || 0), 0);
   return Math.round(total * 100) / 100;
 }

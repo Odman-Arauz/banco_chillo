@@ -29,8 +29,29 @@ export function DetalleCuentaScreen({ numeroCuenta }: Props) {
   };
 
   useEffect(() => {
-    cargar(1, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let activo = true;
+    obtenerMovimientos(numeroCuenta, { tipo, pagina: 1 })
+      .then((nuevos) => {
+        if (activo) {
+          setMovimientos(nuevos);
+          setPagina(1);
+          setError(null);
+        }
+      })
+      .catch((err) => {
+        if (activo) {
+          setError(err instanceof Error ? err.message : 'No se pudieron cargar los movimientos.');
+        }
+      })
+      .finally(() => {
+        if (activo) {
+          setCargando(false);
+        }
+      });
+
+    return () => {
+      activo = false;
+    };
   }, [numeroCuenta, tipo]);
 
   return (

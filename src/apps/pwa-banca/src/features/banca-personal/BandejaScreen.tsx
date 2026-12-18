@@ -21,7 +21,28 @@ export function BandejaScreen() {
   };
 
   useEffect(() => {
-    cargar();
+    let activo = true;
+    obtenerBandejaNotificaciones()
+      .then((data) => {
+        if (activo) {
+          setItems(data);
+          setError(null);
+        }
+      })
+      .catch((err) => {
+        if (activo) {
+          setError(err instanceof Error ? err.message : 'No se pudo cargar la bandeja.');
+        }
+      })
+      .finally(() => {
+        if (activo) {
+          setCargando(false);
+        }
+      });
+
+    return () => {
+      activo = false;
+    };
   }, []);
 
   return (

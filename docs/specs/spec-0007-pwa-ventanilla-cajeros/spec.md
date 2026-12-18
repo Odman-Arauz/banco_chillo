@@ -4,7 +4,8 @@
 - **Módulo:** PWA (`src/apps/pwa-banca`)
 - **Estado:** En Revisión
 - **Fecha:** 2026-11-30
-- **Issues asociados:** Épica #7 · Issue #29
+- **Issues asociados:** Épica #7 · Issue #29 · Issue #50
+- **Dependencias:** #29 (navegación y sesión base), #44 (Auth MFA/TOTP y refresh token), #46 (Cajeros apertura de caja)
 - **ADR de referencia:** [ADR-0002](../../adr/ADR-0002-frontend-react-native-pwa.md), [ADR-0005](../../adr/ADR-0005-estrategia-despliegue-ci-cd.md), [ADR-0008](../../adr/ADR-0008-navegacion-pwa.md)
 
 ---
@@ -24,9 +25,18 @@ Evolucionar la pantalla base de la PWA (`src/apps/pwa-banca`) hacia una aplicaci
 - Atajos de teclado (`F2`, `F3`, `F9`) en `AperturaCajaScreen.tsx` con avisos informativos temporales para ventanilla.
 - Pruebas unitarias en Jest, verificación de lint, tipos y build web (`expo export --platform web`) para Vercel.
 
+### Dentro del alcance (Épica #7 — Issue #50)
+- Cliente HTTP `src/core/api.ts` con clase `ErrorApi` (`estado`, `mensaje`, `errores` desde ProblemDetails `detail`/`errores`), soporte `204 No Content` sin parsear JSON y header opcional `Idempotency-Key` (`claveIdempotencia`).
+- Sesión en `src/core/sesion.ts` con `accessToken` y `refreshToken`, renovación compartida en un único vuelo ante `401` concurrentes (`POST /api/v1/auth/renovar`) y cierre de sesión automático si la renovación falla.
+- Pantallas de autenticación en `src/features/auth/`:
+  - `LoginScreen.tsx`: login real con identificación (10 dígitos) y clave (`POST /api/v1/auth/login`), manejo de `401`, `422` (`detail`) y `429`; selector de desarrollo visible solo con `__DEV__`.
+  - `VerificarMfaScreen.tsx`: código TOTP de 6 dígitos (`POST /api/v1/auth/mfa/verificar`) cuando `requiereMfa: true`.
+  - `ActivarMfaScreen.tsx`: obtención de secreto TOTP (`POST /api/v1/auth/mfa/activar`) y confirmación (`POST /api/v1/auth/mfa/confirmar`).
+- Apertura de caja en `src/features/cajero-ventanilla/AperturaCajaScreen.tsx`: consulta `GET /api/v1/cajeros/sesiones/activa` (404 muestra formulario; 200 muestra resumen), carga denominaciones desde `GET /api/v1/cajeros/denominaciones`, cálculo en vivo en centavos enteros (`Math.round(valor * 100) * cantidad`), confirmación previa, botón deshabilitado en `$0.00` o en envío (`POST /api/v1/cajeros/sesiones/apertura`).
+- Accesibilidad WCAG 2.2 AA: etiquetas visibles, errores asociados y anunciados, navegación por teclado, foco automático al primer campo con error y botones >= 44 px.
+
 ### Fuera del alcance
-- Login real con `POST /api/v1/auth/login` (se integrará en semana 6 cuando Auth complete el endpoint).
-- Formularios transaccionales reales de depósito, retiro y arqueo de caja (semanas siguientes).
+- Formularios transaccionales de depósitos, retiros y arqueo de caja (#57, semanas siguientes).
 
 ---
 
@@ -73,9 +83,16 @@ Escenario: Consulta real de agencias en administración
   Cuando accedo a /admin
   Entonces la PWA consulta GET /cajeros/agencias y muestra la lista de agencias (AG-001, AG-002, etc.)
 
-Escenario: PWA instalable
-  Cuando abro la URL de Vercel en Chrome
-  Entonces el navegador ofrece instalar "Banco Chillo"
+Escenario: Cajero abre su caja
+  Dado el "Cajero Demo" con ventanilla asignada
+  Cuando inicia sesión y registra 10 billetes de 20
+  Entonces ve "Caja abierta" con saldo inicial de $200.00
+  Y al recargar la página sigue viendo su caja abierta
+
+Escenario: Sesión vencida con renovación automática
+  Dado un access token vencido y un refresh token vigente
+  Cuando la PWA consulta un endpoint protegido
+  Entonces renueva la sesión sin enviar al usuario al login
 ```
 
 ---
@@ -85,7 +102,15 @@ Escenario: PWA instalable
 - **Base URL:** `process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000/api/v1'`
 - **Endpoints consumidos:**
   - `GET /health` (raíz del Gateway): verificación de conectividad en cabecera.
-  - `POST /api/v1/auth/token-desarrollo?rol=<ROL>`: emite `{ accessToken, tipo, rol }` en entorno `Development`.
+  - `POST /api/v1/auth/login`: inicia sesión con `{ identificacion, clave }` → `{ requiereMfa, accessToken, expiraEn, refreshToken, tokenDesafio, roles }`.
+  - `POST /api/v1/auth/mfa/verificar`: verifica `{ tokenDesafio, codigo }` → emite sesión completa.
+  - `POST /api/v1/auth/mfa/activar` y `POST /api/v1/auth/mfa/confirmar`: activa y confirma TOTP (`204 NoContent`).
+  - `POST /api/v1/auth/renovar`: rota `{ refreshToken }` → `{ accessToken, expiraEn, refreshToken, roles }`.
+  - `POST /api/v1/auth/cerrar-sesion`: revoca `{ refreshToken }` (`204 NoContent`).
+  - `GET /api/v1/cajeros/denominaciones`: catálogo de billetes y monedas activos.
+  - `GET /api/v1/cajeros/sesiones/activa`: sesión abierta del cajero (`200` o `404`).
+  - `POST /api/v1/cajeros/sesiones/apertura`: registra apertura con `{ ventanillaId, desglose }` (`201 Created`).
+  - `POST /api/v1/auth/token-desarrollo?rol=<ROL>`: solo visible bajo `__DEV__` en entorno `Development`.
   - `GET /api/v1/cajeros/agencias`: devuelve arreglo de `AgenciaDto` (`id`, `codigo`, `nombre`, `direccion`, `telefono`, `ciudad`, `estado`).
 - **Rutas y permisos:**
   - `/login` → Público (`LoginScreen`)

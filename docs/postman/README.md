@@ -42,9 +42,11 @@ docker compose --profile apps up -d --build
 | Carpeta | Pruebas |
 |---|---|
 | 00 · Gateway | `/health`, health agregado de los 7 servicios, rutas configuradas, 404 en ruta inexistente |
-| 01 · Auth | Token de desarrollo + servicio disponible |
+| 01 · Auth | Token de desarrollo, login de Socio Demo y servicio disponible |
 | 02 · Cajeros | CRUD completo de agencias (crea, lee, edita, desactiva) y 401 sin token |
-| 03 · Cuentas · 04 · Transacciones · 05 · Créditos · 06 · Auditoría | Por ahora, que el servicio responda en el health agregado |
+| 03 · Cuentas | Enlazar Socio Demo, consultar sus cuentas y ver movimientos paginados |
+| 04 · Transacciones | Transferencia interna, reintento con la misma clave e historial propio |
+| 05 · Créditos · 06 · Auditoría | Por ahora, que el servicio responda en el health agregado |
 | 07 · Notificaciones | CRUD completo de plantillas |
 
 ## 6. Agregar tus requests (cada responsable de módulo)
@@ -64,7 +66,18 @@ O, si ya sabes usar Postman: agrega el request dentro de tu carpeta, con al meno
 
 Reglas: siempre `{{baseUrl}}` (nunca `localhost:5003` ni la URL escrita a mano), datos ficticios, sin tokens ni claves pegados en el JSON.
 
-## 7. Errores comunes
+## 7. Flujo de transferencia interna (Issue #56)
+
+Para ejecutar la colección completa en local:
+
+1. Selecciona **Banco Chillo · local**, conserva `modoToken = desarrollo` y `rol = ROLE_ADMIN`.
+2. Completa `usuarioPrueba` con la identificación ficticia `3000000061` y `clavePrueba` con la clave local configurada para Socio Demo. No guardes esa clave en el repositorio.
+3. Ejecuta la colección en orden. El login guarda el JWT del socio y su `sub`; el request administrativo enlaza ese usuario al Socio Demo de Cuentas.
+4. Los requests siguientes usan ese JWT de socio para consultar `/cuentas/mias`, los movimientos, transferir 100.00 y repetir la petición con la misma `Idempotency-Key`.
+
+El primer request de transferencia genera una clave nueva por ejecución; el segundo reusa la misma y verifica que devuelve el mismo identificador. No incluyas cuentas, cédulas, tokens ni credenciales reales en capturas o exportaciones.
+
+## 8. Errores comunes
 
 | Ves | Causa | Solución |
 |---|---|---|

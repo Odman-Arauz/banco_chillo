@@ -73,7 +73,7 @@ public sealed class RegistrarMovimientoHandler(ICuentaRepositorio cuentas)
 
             return new IntentoMovimientoDto(
                 null,
-                new ResultadoMovimientoDto(existente.Id, existente.SaldoResultante, true));
+                new ResultadoMovimientoDto(existente.Id, existente.SaldoResultante, cuenta.Socio?.UsuarioId, true));
         }
 
         if (comando.Tipo == TipoMovimiento.Credito)
@@ -98,7 +98,9 @@ public sealed class RegistrarMovimientoHandler(ICuentaRepositorio cuentas)
         cuentas.Agregar(movimiento);
         var guardado = await cuentas.GuardarMovimientoAsync(ct);
         return guardado == ResultadoGuardadoMovimiento.Guardado
-            ? new IntentoMovimientoDto(guardado, new ResultadoMovimientoDto(movimiento.Id, movimiento.SaldoResultante, false))
+            ? new IntentoMovimientoDto(
+                guardado,
+                new ResultadoMovimientoDto(movimiento.Id, movimiento.SaldoResultante, cuenta.Socio?.UsuarioId, false))
             : new IntentoMovimientoDto(guardado, null);
     }
 
@@ -107,4 +109,8 @@ public sealed class RegistrarMovimientoHandler(ICuentaRepositorio cuentas)
         ResultadoMovimientoDto? Resultado);
 }
 
-public sealed record ResultadoMovimientoDto(Guid MovimientoId, decimal SaldoResultante, bool EsRepetido);
+public sealed record ResultadoMovimientoDto(
+    Guid MovimientoId,
+    decimal SaldoResultante,
+    Guid? SocioUsuarioId,
+    bool EsRepetido);

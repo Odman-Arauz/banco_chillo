@@ -19,6 +19,8 @@ public sealed class SocioConfiguracion : IEntityTypeConfiguration<Socio>
         builder.Property(x => x.Telefono).HasMaxLength(20);
         builder.Property(x => x.FechaNacimiento).IsRequired();
         builder.Property(x => x.Estado).HasMaxLength(20).IsRequired();
-        builder.HasIndex(x => x.UsuarioId).IsUnique();
+        builder.HasIndex(x => x.UsuarioId)
+            .IsUnique()
+            .HasDatabaseName("ux_socios_usuario_id");
     }
 }

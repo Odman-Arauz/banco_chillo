@@ -54,11 +54,43 @@ public sealed class CuentasController(ISender mediator) : ControllerBase
                 request.Origen,
                 request.IdOperacionOrigen),
             ct);
-        var respuesta = new MovimientoRespuesta(resultado.MovimientoId, resultado.SaldoResultante);
+        var respuesta = new MovimientoRespuesta(
+            resultado.MovimientoId,
+            resultado.SaldoResultante,
+            resultado.SocioUsuarioId);
 
         return resultado.EsRepetido
             ? Ok(respuesta)
             : StatusCode(StatusCodes.Status201Created, respuesta);
+    }
+
+    [HttpPost("transferencias-internas")]
+    [Authorize(Roles = RolesBancarios.Servicio)]
+    [ProducesResponseType(typeof(TransferenciaInternaRespuesta), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<TransferenciaInternaRespuesta>> RegistrarTransferenciaInterna(
+        TransferenciaInternaRequest request,
+        CancellationToken ct)
+    {
+        var resultado = await mediator.Send(
+            new RegistrarTransferenciaInternaComando(
+                request.NumeroOrigen,
+                request.NumeroDestino,
+                request.Monto,
+                request.IdOperacionOrigen),
+            ct);
+        return Ok(new TransferenciaInternaRespuesta(
+            resultado.MovimientoDebitoId,
+            resultado.SaldoOrigen,
+            resultado.MovimientoCreditoId,
+            resultado.SaldoDestino,
+            resultado.SocioUsuarioIdOrigen,
+            resultado.SocioUsuarioIdDestino,
+            resultado.EsRepetido));
     }
 }
 
@@ -69,4 +101,19 @@ public sealed record RegistrarMovimientoRequest(
     string Origen,
     Guid IdOperacionOrigen);
 
-public sealed record MovimientoRespuesta(Guid MovimientoId, decimal SaldoResultante);
+public sealed record MovimientoRespuesta(Guid MovimientoId, decimal SaldoResultante, Guid? SocioUsuarioId);
+
+public sealed record TransferenciaInternaRequest(
+    string NumeroOrigen,
+    string NumeroDestino,
+    decimal Monto,
+    Guid IdOperacionOrigen);
+
+public sealed record TransferenciaInternaRespuesta(
+    Guid MovimientoDebitoId,
+    decimal SaldoOrigen,
+    Guid MovimientoCreditoId,
+    decimal SaldoDestino,
+    Guid? SocioUsuarioIdOrigen,
+    Guid? SocioUsuarioIdDestino,
+    bool EsRepetido);

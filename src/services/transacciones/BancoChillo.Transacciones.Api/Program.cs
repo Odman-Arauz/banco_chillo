@@ -1,13 +1,12 @@
 using BancoChillo.BuildingBlocks.Infrastructure;
+using BancoChillo.Transacciones.Application;
+using BancoChillo.Transacciones.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AgregarBaseApi("Transacciones y Transferencias");
-
-// TODO (equipo Transacciones): registrar aquí Application e Infrastructure, igual que en Cajeros:
-//   builder.Services.AgregarAplicacionTransacciones();
-//   builder.Services.AgregarInfraestructuraTransacciones(builder.Configuration);
-// Ejemplo completo: src/services/cajeros/BancoChillo.Cajeros.Api/Program.cs
+builder.Services.AgregarAplicacionTransacciones();
+builder.Services.AgregarInfraestructuraTransacciones(builder.Configuration);
 
 var app = builder.Build();
 

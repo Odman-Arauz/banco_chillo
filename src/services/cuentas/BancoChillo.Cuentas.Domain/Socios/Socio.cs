@@ -81,6 +81,17 @@ public sealed class Socio : Entidad<Guid>
         ActualizadoEn = DateTimeOffset.UtcNow;
     }
 
+    public void VincularUsuario(Guid usuarioId)
+    {
+        if (usuarioId == Guid.Empty)
+        {
+            throw new ExcepcionDominio("El usuario es obligatorio.");
+        }
+
+        UsuarioId = usuarioId;
+        ActualizadoEn = DateTimeOffset.UtcNow;
+    }
+
     private static void ValidarDatos(string nombres, string apellidos, DateOnly fechaNacimiento)
     {
         if (string.IsNullOrWhiteSpace(nombres))

@@ -86,6 +86,22 @@
     {
       "key": "codigoPlantilla",
       "value": ""
+    },
+    {
+      "key": "tokenSocio",
+      "value": ""
+    },
+    {
+      "key": "usuarioSocioId",
+      "value": ""
+    },
+    {
+      "key": "transferenciaId",
+      "value": ""
+    },
+    {
+      "key": "idempotencyKey",
+      "value": ""
     }
   ],
   "item": [
@@ -225,7 +241,7 @@
     },
     {
       "name": "01 · Auth",
-      "description": "Login real pendiente del Issue #17 (Odman). Cuando exista POST /api/v1/auth/login se agrega aquí y se cambia el script de la colección.",
+      "description": "Obtiene el usuarioId del Socio Demo mediante el login real para enlazarlo con Cuentas. Configura usuarioPrueba y clavePrueba con el usuario ficticio 3000000061.",
       "item": [
         {
           "name": "Token de desarrollo (rol admin)",
@@ -270,6 +286,50 @@
             },
             "description": "Solo funciona en Development (local/Docker). En Render responde 404: ahí se usará el login real (Issue #17)."
           }
+        },
+        {
+          "name": "Login Socio Demo y guardar usuarioId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 login correcto\", () => pm.response.to.have.status(200));",
+                  "const accessToken = pm.response.json().accessToken;",
+                  "const segmento = accessToken.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\");",
+                  "const relleno = \"=\".repeat((4 - segmento.length % 4) % 4);",
+                  "const claims = JSON.parse(atob(segmento + relleno));",
+                  "pm.collectionVariables.set(\"tokenSocio\", accessToken);",
+                  "pm.collectionVariables.set(\"usuarioSocioId\", claims.sub);",
+                  "pm.test(\"Guarda el sub del socio autenticado\", () => pm.expect(claims.sub).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificacion\": \"{{usuarioPrueba}}\",\n  \"clave\": \"{{clavePrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "auth": {
+            "type": "noauth"
+          },
+          "description": "Usa las credenciales de prueba del Socio Demo. Mantén el token general en ROLE_ADMIN para ejecutar el request de vinculación."
         },
         {
           "name": "Auth · servicio disponible (vía /health/servicios)",
@@ -557,7 +617,7 @@
     },
     {
       "name": "03 · Cuentas",
-      "description": "Por ahora solo comprueba que el microservicio está levantado. El responsable del módulo comenta en el Issue #19 sus requests (método, ruta, body de ejemplo y respuesta esperada) y se agregan a esta carpeta. Responsable: Mathias (#27).",
+      "description": "Vincula el usuario autenticado al Socio Demo y consulta sus cuentas y movimientos.",
       "item": [
         {
           "name": "Cuentas · servicio disponible (vía /health/servicios)",
@@ -594,12 +654,111 @@
               "type": "noauth"
             }
           }
+        },
+        {
+          "name": "Vincular Socio Demo al usuario autenticado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 socio vinculado\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Vincula el usuario obtenido del login\", () => pm.expect(pm.response.json().usuarioId).to.eql(pm.collectionVariables.get(\"usuarioSocioId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuarioId\": \"{{usuarioSocioId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/cuentas/socios/00000000-0000-0000-0000-000000000001/usuario"
+          },
+          "description": "Requiere el token ROLE_ADMIN de la colección y el usuarioSocioId guardado por el login."
+        },
+        {
+          "name": "Listar cuentas del Socio Demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 cuentas propias\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Incluye la cuenta de origen ficticia\", () => pm.expect(pm.response.json().map(x => x.numero)).to.include(\"2200000001\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/cuentas/mias",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenSocio}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consultar movimientos paginados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 movimientos\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Incluye metadatos de paginación\", () => {",
+                  "    const cuerpo = pm.response.json();",
+                  "    pm.expect(cuerpo).to.have.property(\"datos\").that.is.an(\"array\");",
+                  "    pm.expect(cuerpo.pagina).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/cuentas/2200000001/movimientos?pagina=1&tamanio=10",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenSocio}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
         }
       ]
     },
     {
       "name": "04 · Transacciones",
-      "description": "Por ahora solo comprueba que el microservicio está levantado. El responsable del módulo comenta en el Issue #19 sus requests (método, ruta, body de ejemplo y respuesta esperada) y se agregan a esta carpeta. Responsable: Mathias (#26).",
+      "description": "Prueba una transferencia interna, su reintento idempotente y la consulta del estado de cuenta.",
       "item": [
         {
           "name": "Transacciones · servicio disponible (vía /health/servicios)",
@@ -634,6 +793,173 @@
             },
             "auth": {
               "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Realizar transferencia interna",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"idempotencyKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 transferencia creada\", () => pm.response.to.have.status(201));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"Queda COMPLETADA\", () => pm.expect(cuerpo.estado).to.eql(\"COMPLETADA\"));",
+                  "pm.collectionVariables.set(\"transferenciaId\", cuerpo.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cuentaOrigen\": \"2200000001\",\n  \"cuentaDestino\": \"2200000003\",\n  \"tipo\": \"INTERNA\",\n  \"monto\": 100.00,\n  \"concepto\": \"Transferencia demo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/transacciones/transferencias",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenSocio}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reintentar transferencia con la misma clave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Devuelve el resultado original\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"No crea otra transferencia\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"transferenciaId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cuentaOrigen\": \"2200000001\",\n  \"cuentaDestino\": \"2200000003\",\n  \"tipo\": \"INTERNA\",\n  \"monto\": 100.00,\n  \"concepto\": \"Transferencia demo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/transacciones/transferencias",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenSocio}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar transferencias propias",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 historial propio\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Incluye la transferencia creada\", () => pm.expect(pm.response.json().datos.map(x => x.id)).to.include(pm.collectionVariables.get(\"transferenciaId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/transacciones/transferencias?pagina=1&tamanio=20",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenSocio}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consultar transferencia por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 transferencia\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Es la transferencia creada\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"transferenciaId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/transacciones/transferencias/{{transferenciaId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenSocio}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         }

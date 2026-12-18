@@ -112,11 +112,14 @@ Característica: Correlación y resiliencia entre microservicios
 ### 5.2 Clientes HTTP resilientes — `BuildingBlocks.Infrastructure/Http/`
 
 ```csharp
-services.AgregarClienteServicio<IClienteCuentas, ClienteCuentas>("cuentas"); // URL en Servicios:cuentas
+services.AgregarClienteServicio<IClienteCuentas, ClienteCuentas>("Cuentas"); // URL en Servicios:Cuentas
 ```
 
 Registra un `HttpClient` tipado con, en este orden: `TokenServicioHandler` (JWT `ROLE_SERVICIO`), `PropagadorCorrelacionHandler`
-(`X-Correlacion-Id`) y el pipeline de `Microsoft.Extensions.Http.Resilience` con las reglas RR-01 a RR-04.
+(`X-Correlacion-Id`) y el pipeline de `Microsoft.Extensions.Http.Resilience` 10.11.1 con las reglas RR-01 a RR-04.
+Capas de afuera hacia adentro: tiempo total → reintentos → circuit breaker → tiempo por intento. Los números se pueden
+cambiar en la sección `Resiliencia` de appsettings (`Reintentos = 0` quita la capa de reintentos).
 
 ### 5.3 Códigos de estado
-- El servicio que llama decide qué responder. Cajeros traduce "Cuentas no disponible" (circuito abierto, timeout o 5xx tras los reintentos) a **503**, como ya hace en #47.
+- El servicio que llama decide qué responder. `PoliticaResiliencia.EsServicioNoDisponible(excepcion)` dice si la
+  excepción significa "el otro servicio no está disponible" (timeout, error de red o circuito abierto). Cajeros traduce "Cuentas no disponible" (circuito abierto, timeout o 5xx tras los reintentos) a **503**, como ya hace en #47.

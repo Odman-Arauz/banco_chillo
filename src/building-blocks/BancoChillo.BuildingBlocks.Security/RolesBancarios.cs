@@ -14,6 +14,12 @@ public static class RolesBancarios
     public const string Socio = "ROLE_SOCIO";
     public const string Auditor = "ROLE_AUDITOR";
 
+    /// <summary>
+    /// Rol técnico para llamadas entre microservicios (spec-0052, RR-05). No es de personas:
+    /// no está en auth_bc.roles ni se asigna a usuarios. Solo lo lleva el token que crea TokenServicioHandler.
+    /// </summary>
+    public const string Servicio = "ROLE_SERVICIO";
+
     /// <summary>Roles que pueden administrar catálogos (agencias, ventanillas, productos).</summary>
     public const string Administracion = SuperAdmin + "," + Admin;
 }

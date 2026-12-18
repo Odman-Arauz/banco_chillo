@@ -2,9 +2,9 @@
 
 - **ID:** SPEC-0004
 - **Módulo:** Cajeros / Transacciones
-- **Estado:** Borrador — pendiente de revisión y aprobación
-- **Fecha:** 2026-11-15
-- **Issue asociado:** [#4](https://github.com/Odman-Arauz/banco_chillo/issues/4)
+- **Estado:** Aprobada para implementación (Issue #47)
+- **Fecha:** 2026-11-15 (actualizada 2026-12-17)
+- **Issue asociado:** [#4](https://github.com/Odman-Arauz/banco_chillo/issues/4) · [#47](https://github.com/Odman-Arauz/banco_chillo/issues/47)
 - **Reglas relacionadas:** `RN-001.1`, `RN-001.2`, `RN-001.3` y `RN-001.4`
 - **ADR de referencia:** `ADR-0001` (arquitectura de microservicios y Clean Architecture), `ADR-0003` (flujo de cajeros y arqueo inmutable)
 
@@ -51,8 +51,8 @@ El objetivo de negocio es procesar operaciones de ventanilla de manera segura, m
 |---|---|
 | Cajero (`ROLE_CAJERO`) | Solicitar depósitos y retiros de una sesión de caja asignada; confirmar datos antes del envío. |
 | Supervisor de agencia | Emitir o validar la autorización digital de un retiro que alcance el umbral. La identidad del autorizador debe quedar asociada al movimiento. |
-| Servicio de Cajeros | Validar la sesión de caja, aplicar las reglas de ventanilla y coordinar el registro del movimiento. |
-| Servicio de Transacciones | Validar y ejecutar el crédito o débito en la cuenta con resultado inequívoco. |
+| Servicio de Cajeros | Validar la sesión de caja (con bloqueo `SELECT ... FOR UPDATE`), aplicar las reglas de ventanilla y coordinar el registro del movimiento. |
+| Servicio de Cuentas | Validar existencia/estado/titularidad de la cuenta y ejecutar el crédito o débito en `cuentas_bc` con idempotencia (`idOperacionOrigen`). El saldo vive en `cuentas_bc`, por lo que Cajeros llama directamente a **Cuentas** y no a Transacciones. |
 | Persistencia / registro contable | Conservar el movimiento y el comprobante como evidencia append-only, de acuerdo con `ADR-0003`. |
 
 La presencia de un PIN en una solicitud no demuestra por sí sola que la autorización sea válida. La autenticación, autorización, expiración y asociación del supervisor deben verificarse con el mecanismo seguro definido para el sistema; no se deben guardar ni exponer PINes en texto claro.
@@ -90,9 +90,12 @@ La presencia de un PIN en una solicitud no demuestra por sí sola que la autoriz
 4. El servicio transaccional intenta debitar la cuenta. Si no confirma el débito, no se entrega efectivo ni se registra el egreso como completado.
 5. Tras confirmación, se registra el egreso de gaveta, el movimiento inmutable y el comprobante único.
 
-### 5.3 Resultado incierto o reintento
+### 5.3 Resultado incierto, fallo parcial o reintento
 
-Cada solicitud de operación debe contar con un identificador de idempotencia o mecanismo equivalente. Un reintento con la misma clave no debe generar un segundo débito, crédito, movimiento de caja ni comprobante. Se debe conservar una forma de consultar el resultado de una solicitud cuyo procesamiento haya quedado incierto.
+Cada solicitud de depósito o retiro exige el encabezado `Idempotency-Key: <uuid>`. Un reintento con la misma clave y los mismos datos no genera un segundo débito, crédito, movimiento de caja ni comprobante; si los datos cambian, el sistema rechaza con HTTP `409 Conflict`.
+
+- **Indisponibilidad o timeout de Cuentas:** Cajeros responde HTTP `503 Service Unavailable` con el mensaje `"No se pudo confirmar la operación. Reintente con la misma clave"`.
+- **Fallo al guardar localmente tras confirmar Cuentas:** si Cuentas acredita o debita la cuenta pero falla el guardado final en `cajeros_bc.operaciones_ventanilla`, al reintentar con la misma `Idempotency-Key`, Cajeros envía esa misma clave como `idOperacionOrigen` hacia `POST /api/v1/cuentas/{numero}/movimientos`. Cuentas reconoce que `idOperacionOrigen` ya existe y responde `200 OK` con el movimiento ya creado sin volver a debitar ni acreditar, permitiendo que Cajeros complete el registro local y devuelva el comprobante.
 
 ---
 
@@ -171,68 +174,68 @@ Característica: Operaciones de depósito y retiro en ventanilla
 
 ### Endpoints
 
-- `POST /api/v1/cajeros/operaciones/deposito`
-- `POST /api/v1/cajeros/operaciones/retiro`
-- Ambos requieren autenticación y rol `ROLE_CAJERO`.
+- `POST /api/v1/cajeros/operaciones/deposito` (`ROLE_CAJERO`, encabezado obligatorio `Idempotency-Key: <uuid>`)
+- `POST /api/v1/cajeros/operaciones/retiro` (`ROLE_CAJERO`, encabezado obligatorio `Idempotency-Key: <uuid>`)
+- `POST /api/v1/cajeros/operaciones/autorizaciones` (`ROLE_SUPERVISOR_CAJA`, emite una autorización de un solo uso válida por 5 minutos usando el `sub` del token del supervisor; sin PIN en texto claro)
 
-### Request propuesto: depósito
+### Request cerrado: depósito
 
 ```json
 {
   "sesionCajaId": "<uuid-sesion>",
   "numeroCuenta": "<cuenta-de-prueba>",
   "monto": 1200.00,
-  "concepto": "Depósito en ventanilla",
+  "referencia": "Depósito en ventanilla",
   "declaracionOrigenFondos": null
 }
 ```
 
-Para montos superiores a USD 5,000.00, `declaracionOrigenFondos` debe contener el registro exigido por RN-001.3. Los campos específicos deben revisarse con cumplimiento normativo; no se deben inventar datos del depositante ni incluir información personal real en ejemplos.
+Para montos superiores a USD 5,000.00, `declaracionOrigenFondos` debe contener `{ "origenFondos": "...", "actividadEconomica": "...", "observacion": "..." }` según RN-001.3; no se deben inventar datos del depositante ni incluir información personal real en ejemplos.
 
-### Request propuesto: retiro
+### Request cerrado: retiro
 
 ```json
 {
   "sesionCajaId": "<uuid-sesion>",
   "numeroCuenta": "<cuenta-de-prueba>",
   "monto": 500.00,
-  "cedula": "<identificacion-sintetica-de-prueba>",
-  "autorizacionSupervisor": null
+  "cedulaTitular": "<identificacion-sintetica-de-prueba>",
+  "autorizacionId": null,
+  "referencia": "Retiro en ventanilla"
 }
 ```
 
-La autorización debe preferir un token o referencia verificable de autorización frente al envío o persistencia de un PIN en claro. La firma final del contrato es una decisión pendiente de diseño y seguridad.
+La autorización del supervisor se emite previamente mediante `POST /api/v1/cajeros/operaciones/autorizaciones` usando el token JWT de `ROLE_SUPERVISOR_CAJA` (sin PIN en texto claro). El campo `autorizacionId` tiene vigencia de 5 minutos y sirve para una sola operación (`cajeros_bc.operaciones_ventanilla.autorizacion_id UNIQUE`).
 
-### Response propuesto: operación confirmada
+### Response cerrado: operación confirmada (`201 Created`)
 
 ```json
 {
-  "movimientoId": "<uuid-movimiento>",
+  "operacionId": "<uuid-operacion>",
   "tipo": "RETIRO",
   "sesionCajaId": "<uuid-sesion>",
   "numeroCuenta": "<cuenta-enmascarada>",
   "monto": 500.00,
-  "fecha": "<fecha-hora-utc>",
   "numeroComprobante": "<comprobante-unico>",
-  "estado": "CONFIRMADA"
+  "requiereAutorizacion": false,
+  "supervisorId": null,
+  "creadoEn": "<fecha-hora-utc>"
 }
 ```
 
-### Códigos HTTP esperados
+### Códigos HTTP cerrados (Issue #47)
 
-| Código | Uso esperado |
+| Código | Uso confirmado |
 |---|---|
-| `200 OK` | Operación confirmada y comprobante disponible. |
-| `400 Bad Request` | Campos faltantes o formato/monto inválido. |
+| `201 Created` | Operación o autorización confirmada y registrada. |
+| `400 Bad Request` | Falta `Idempotency-Key`, campos faltantes o formato/monto inválido (más de 2 decimales). |
 | `401 Unauthorized` | No hay autenticación válida. |
-| `403 Forbidden` | Rol no autorizado o falta/invalidación de autorización de supervisor. |
-| `404 Not Found` | Sesión o recurso solicitado inexistente, de acuerdo con la política de API. |
-| `409 Conflict` | Caja no operable, saldo/gaveta insuficiente o conflicto de idempotencia, según el contrato de errores que se apruebe. |
-| `422 Unprocessable Entity` | Regla de negocio incumplida, si se adopta esta convención para errores de dominio. |
+| `403 Forbidden` | Rol no autorizado, sesión de otro cajero o falta/invalidación/expiración/reutilización de autorización de supervisor. |
+| `404 Not Found` | Sesión de caja o cuenta inexistente. |
+| `409 Conflict` | `Idempotency-Key` repetida con otros datos. |
+| `422 Unprocessable Entity` | Caja cerrada, cuenta inactiva, cédula no corresponde al titular, saldo insuficiente, gaveta sin efectivo o depósito > USD 5,000.00 sin declaración UAFE. |
 | `500 Internal Server Error` | Error inesperado; no debe revelar secretos ni detalles internos. |
-| `503 Service Unavailable` | Servicio de transacciones no disponible o resultado no confirmable. |
-
-La distinción entre `403`, `409` y `422` debe alinearse con el estándar de errores del proyecto. El requisito explícito del issue para falta de autorización del supervisor es `403`.
+| `503 Service Unavailable` | Servicio de Cuentas no disponible o timeout (`"No se pudo confirmar la operación. Reintente con la misma clave"`). |
 
 ---
 
@@ -287,15 +290,14 @@ Los registros financieros no se borran ni se alteran para corregir errores. Debe
 
 ---
 
-## 11. Decisiones Pendientes de Aprobación
+## 11. Decisiones Cerradas en el Issue #47
 
-1. Confirmar que el umbral de supervisor se aplica a `monto >= USD 2,000.00`; este documento sigue el criterio del issue #4.
-2. Definir el mecanismo de autorización digital del supervisor y reemplazar, si corresponde, la propuesta inicial de PIN por una credencial/token verificable.
-3. Definir formato, campos, resguardo y consulta de la declaración de origen lícito para depósitos superiores a USD 5,000.00.
-4. Aprobar el formato uniforme de errores y la asignación definitiva de HTTP 409 frente a 422 para reglas de negocio.
-5. Definir la estrategia de consistencia distribuida entre la caja y el servicio de transacciones, incluidas idempotencia, estados intermedios y reconciliación.
-6. Confirmar formato de identificación y algoritmo aplicable para Ecuador, así como el servicio responsable de la validación del titular.
-7. Definir retención, permisos y auditoría de datos personales y comprobantes conforme a las políticas del producto.
+1. **Umbral de supervisor:** en `cajeros_bc.limites_operacion`, `ROLE_CAJERO` tiene `monto_maximo = 1999.99` para `RETIRO`; todo retiro que supere `1999.99` (es decir, `>= USD 2,000.00`) exige autorización de supervisor.
+2. **Mecanismo de autorización:** endpoint `POST /api/v1/cajeros/operaciones/autorizaciones` autenticado con token JWT `ROLE_SUPERVISOR_CAJA`, vigencia de 5 minutos y un solo uso (`autorizacion_id UNIQUE`). Nunca se envía ni almacena PIN.
+3. **Declaración UAFE:** depósitos que superen `monto_maximo = 5000.00` para `ROLE_CAJERO` exigen `declaracionOrigenFondos` (`origenFondos`, `actividadEconomica`, `observacion`), almacenada en `declaracion_fondos JSONB`.
+4. **Contrato HTTP:** `422` para reglas de negocio (caja cerrada, saldo/gaveta insuficiente, UAFE, cédula), `403` para falta o invalidez de autorización, `409` para `Idempotency-Key` reutilizada con datos distintos, `400` para falta de `Idempotency-Key` o formato inválido, `503` si Cuentas no responde.
+5. **Servicio de saldos:** Cajeros llama directamente al microservicio **Cuentas** (`http://cuentas:8080` en Docker, timeout 5 s, JWT técnico con `ROLE_SERVICIO`) usando `Idempotency-Key` como `idOperacionOrigen`.
+6. **Validación de titular:** Cajeros valida la cédula ingresada contra `identificacionTitular` devuelta por `GET /api/v1/cuentas/{numero}`.
 
 ---
 

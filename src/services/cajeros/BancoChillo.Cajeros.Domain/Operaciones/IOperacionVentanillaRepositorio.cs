@@ -8,6 +8,7 @@ public interface IOperacionVentanillaRepositorio
     Task<SesionCajaOperacion?> ObtenerSesionParaActualizarAsync(Guid sesionCajaId, CancellationToken ct);
     Task<SesionCajaOperacion?> ObtenerSesionLecturaAsync(Guid sesionCajaId, CancellationToken ct);
     Task<OperacionVentanilla?> ObtenerPorClaveIdempotenciaAsync(Guid claveIdempotencia, CancellationToken ct);
+    Task<bool> ExisteReversoAsync(Guid operacionOriginalId, CancellationToken ct);
     Task<decimal?> ObtenerLimiteOperacionAsync(string rol, string tipo, CancellationToken ct);
     Task<(decimal TotalDepositos, decimal TotalRetiros)> ObtenerTotalesSesionAsync(Guid sesionCajaId, CancellationToken ct);
     void AgregarOperacion(OperacionVentanilla operacion);

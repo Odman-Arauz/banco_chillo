@@ -23,6 +23,8 @@ public sealed class OperacionVentanilla : Entidad<Guid>
     public string? DeclaracionFondos { get; private set; }
     public Guid CajeroId { get; private set; }
     public DateTimeOffset CreadoEn { get; private set; }
+    public Guid? OperacionReversadaId { get; private set; }
+    public string? MotivoReverso { get; private set; }
 
     private OperacionVentanilla()
     {
@@ -122,6 +124,62 @@ public sealed class OperacionVentanilla : Entidad<Guid>
             && Referencia == NormalizarReferencia(referencia)
             && AutorizacionId == autorizacionId
             && JsonEquivalente(DeclaracionFondos, declaracionFondosJson);
+    }
+
+    public bool CoincideConReverso(Guid operacionOriginalId, Guid supervisorId, string motivo) =>
+        OperacionReversadaId == operacionOriginalId
+        && SupervisorId == supervisorId
+        && MotivoReverso == motivo.Trim();
+
+    public static OperacionVentanilla CrearReverso(
+        OperacionVentanilla original,
+        Guid claveIdempotencia,
+        Guid supervisorId,
+        string motivo,
+        string numeroComprobante,
+        DateTimeOffset ahora)
+    {
+        if (original.OperacionReversadaId.HasValue)
+        {
+            throw new ExcepcionDominio("No se puede reversar una operación que ya es un reverso.");
+        }
+
+        if (string.IsNullOrWhiteSpace(motivo) || motivo.Trim().Length > 300)
+        {
+            throw new ExcepcionDominio("El motivo del reverso es obligatorio y no puede superar 300 caracteres.");
+        }
+
+        if (supervisorId == Guid.Empty || claveIdempotencia == Guid.Empty)
+        {
+            throw new ExcepcionDominio("El supervisor y la clave de idempotencia son obligatorios para el reverso.");
+        }
+
+        var tipoReverso = original.Tipo switch
+        {
+            TipoOperacionVentanilla.Deposito => TipoOperacionVentanilla.Retiro,
+            TipoOperacionVentanilla.Retiro => TipoOperacionVentanilla.Deposito,
+            _ => throw new ExcepcionDominio("Solo se pueden reversar depósitos o retiros."),
+        };
+
+        return new OperacionVentanilla
+        {
+            Id = Guid.NewGuid(),
+            SesionCajaId = original.SesionCajaId,
+            Tipo = tipoReverso,
+            NumeroCuenta = original.NumeroCuenta,
+            Monto = original.Monto,
+            ClaveIdempotencia = claveIdempotencia,
+            RequiereAutorizacion = false,
+            SupervisorId = supervisorId,
+            AutorizacionId = null,
+            Referencia = $"Reverso de {original.NumeroComprobante}",
+            NumeroComprobante = numeroComprobante.Trim(),
+            DeclaracionFondos = null,
+            CajeroId = original.CajeroId,
+            CreadoEn = ahora,
+            OperacionReversadaId = original.Id,
+            MotivoReverso = motivo.Trim(),
+        };
     }
 
     private static bool JsonEquivalente(string? izquierdo, string? derecho)

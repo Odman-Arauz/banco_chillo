@@ -8,7 +8,7 @@ public interface IRegistroAuditoriaRepositorio
 {
     Task<string?> ObtenerUltimoHashAsync(CancellationToken ct);
 
-    Task<bool> ExisteEventoAsync(Guid eventoId, CancellationToken ct);
+    Task<bool> RegistrarEventoProcesadoAsync(Guid eventoId, CancellationToken ct);
 
     Task<RegistroAuditoria?> ObtenerPorIdAsync(long id, CancellationToken ct);
 
@@ -23,7 +23,7 @@ public interface IRegistroAuditoriaRepositorio
         int tamanio,
         CancellationToken ct);
 
-    Task<IReadOnlyList<RegistroAuditoria>> ObtenerCadenaAsync(CancellationToken ct);
+    Task<IReadOnlyList<RegistroAuditoria>> ObtenerLoteCadenaAsync(long ultimoId, int tamanio, CancellationToken ct);
 
     Task GuardarCambiosAsync(CancellationToken ct);
 

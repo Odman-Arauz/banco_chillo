@@ -1,7 +1,7 @@
 namespace BancoChillo.Auditoria.Domain.Registros;
 
 /// <summary>
-/// Valores permitidos para auditoria_bc.bitacora_operaciones.tipo_operacion según SPEC-0009.
+/// Valores permitidos para auditoria_bc.bitacora_operaciones.tipo_operacion.
 /// </summary>
 public static class TipoOperacion
 {

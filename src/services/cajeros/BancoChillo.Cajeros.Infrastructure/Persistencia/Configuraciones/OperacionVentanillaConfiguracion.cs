@@ -26,5 +26,11 @@ public sealed class OperacionVentanillaConfiguracion : IEntityTypeConfiguration<
         builder.Property(o => o.DeclaracionFondos).HasColumnType("jsonb");
         builder.Property(o => o.CajeroId).IsRequired();
         builder.Property(o => o.CreadoEn).IsRequired();
+        builder.Property(o => o.OperacionReversadaId);
+        builder.HasIndex(o => o.OperacionReversadaId)
+            .IsUnique()
+            .HasFilter("operacion_reversada_id IS NOT NULL")
+            .HasDatabaseName("uq_operaciones_ventanilla_reversada");
+        builder.Property(o => o.MotivoReverso).HasMaxLength(300);
     }
 }

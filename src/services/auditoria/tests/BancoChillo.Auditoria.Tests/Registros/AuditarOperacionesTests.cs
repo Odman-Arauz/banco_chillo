@@ -29,7 +29,7 @@ public sealed class AuditarOperacionesTests
             fecha ?? new DateTime(2026, 11, 29, 15, 0, 0, DateTimeKind.Utc));
 
     [Fact]
-    public async Task EventoId_repetido_lanza_excepcion_conflicto()
+    public async Task EventoId_repetido_despues_de_particionar_usa_deduplicacion_independiente()
     {
         var repositorio = new RepositorioAuditoriaEnMemoria();
         var handler = new RegistrarEventoHandler(repositorio);
@@ -41,6 +41,7 @@ public sealed class AuditarOperacionesTests
 
         await accion.Should().ThrowAsync<ExcepcionConflicto>();
         repositorio.VecesGuardado.Should().Be(1);
+        repositorio.CantidadEventosProcesados.Should().Be(1);
     }
 
     [Fact]
@@ -62,6 +63,7 @@ public sealed class AuditarOperacionesTests
 
         resultado.Integra.Should().BeTrue();
         resultado.PrimerIdAlterado.Should().BeNull();
+        resultado.RegistrosRevisados.Should().Be(3);
     }
 
     [Fact]
@@ -82,6 +84,7 @@ public sealed class AuditarOperacionesTests
 
         resultado.Integra.Should().BeFalse();
         resultado.PrimerIdAlterado.Should().Be(segundo.Id);
+        resultado.RegistrosRevisados.Should().Be(2);
     }
 
     [Fact]
@@ -168,6 +171,30 @@ public sealed class AuditarOperacionesTests
 
         resultado.Integra.Should().BeTrue();
         resultado.PrimerIdAlterado.Should().BeNull();
+        resultado.RegistrosRevisados.Should().Be(20);
+    }
+
+    [Fact]
+    public async Task Verificacion_detecta_alteracion_en_el_segundo_lote()
+    {
+        var repositorio = new RepositorioAuditoriaEnMemoria();
+        var registrar = new RegistrarEventoHandler(repositorio);
+        var verificar = new VerificarIntegridadHandler(repositorio);
+
+        for (var i = 0; i < 1001; i++)
+        {
+            await registrar.Handle(
+                ComandoValido(tipoOperacion: i % 2 == 0 ? TipoOperacion.Deposito : TipoOperacion.Retiro),
+                CancellationToken.None);
+        }
+
+        repositorio.AlterarCampoParaPrueba(1001, nameof(RegistroAuditoria.DatosDespues), """{"saldo": 999999.00}""");
+
+        var resultado = await verificar.Handle(new VerificarIntegridadConsulta(), CancellationToken.None);
+
+        resultado.Integra.Should().BeFalse();
+        resultado.PrimerIdAlterado.Should().Be(1001);
+        resultado.RegistrosRevisados.Should().Be(1001);
     }
 
     [Fact]
@@ -197,6 +224,9 @@ public sealed class AuditarOperacionesTests
     [InlineData("cajeros.caja.cerrada", TipoOperacion.CierreCaja)]
     [InlineData("cajeros.deposito.registrado", TipoOperacion.Deposito)]
     [InlineData("cajeros.retiro.registrado", TipoOperacion.Retiro)]
+    [InlineData("cajeros.operacion.reversada", TipoOperacion.Reverso)]
+    [InlineData("auth.usuario.modificado", TipoOperacion.GestionUsuario)]
+    [InlineData("creditos.solicitud.resuelta", TipoOperacion.SolicitudCredito)]
     [InlineData("transacciones.transferencia.completada", TipoOperacion.Transferencia)]
     public void Mapeador_convierte_routing_key_al_tipo_de_auditoria(string routingKey, string tipoEsperado)
     {

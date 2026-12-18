@@ -115,6 +115,49 @@ public sealed class OperacionesApiTests
     }
 
     [Fact]
+    public async Task Reverso_requiere_supervisor_y_registra_operacion_opuesta()
+    {
+        await using var servidor = await ServidorApiPruebas.IniciarAsync(saldoInicialGaveta: 1000.00m, saldoCuenta: 1000.00m);
+        using var clienteCajero = servidor.CrearClienteCajero(CajeroId);
+        var deposito = await EnviarConIdempotenciaAsync(
+            clienteCajero,
+            "/api/v1/cajeros/operaciones/deposito",
+            Guid.NewGuid().ToString(),
+            new { sesionCajaId = SesionId, numeroCuenta = CuentaDemo, monto = 250.00m });
+        var original = await deposito.Content.ReadFromJsonAsync<ComprobanteOperacionDto>(JsonOpciones);
+
+        var prohibido = await EnviarConIdempotenciaAsync(
+            clienteCajero,
+            $"/api/v1/cajeros/operaciones/{original!.OperacionId}/reverso",
+            Guid.NewGuid().ToString(),
+            new { motivo = "Depósito equivocado" });
+        prohibido.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        using var clienteSupervisor = servidor.CrearClienteSupervisor(SupervisorId);
+        var claveReverso = Guid.NewGuid().ToString();
+        var ruta = $"/api/v1/cajeros/operaciones/{original.OperacionId}/reverso";
+        var reverso = await EnviarConIdempotenciaAsync(
+            clienteSupervisor,
+            ruta,
+            claveReverso,
+            new { motivo = "Depósito equivocado" });
+        reverso.StatusCode.Should().Be(HttpStatusCode.Created);
+        var comprobante = await reverso.Content.ReadFromJsonAsync<ComprobanteOperacionDto>(JsonOpciones);
+        comprobante!.Tipo.Should().Be(TipoOperacionVentanilla.Retiro);
+        servidor.Cuentas.SaldoDe(CuentaDemo).Should().Be(1000.00m);
+
+        var repetido = await EnviarConIdempotenciaAsync(
+            clienteSupervisor,
+            ruta,
+            claveReverso,
+            new { motivo = "Depósito equivocado" });
+        repetido.StatusCode.Should().Be(HttpStatusCode.Created);
+        var comprobanteRepetido = await repetido.Content.ReadFromJsonAsync<ComprobanteOperacionDto>(JsonOpciones);
+        comprobanteRepetido!.OperacionId.Should().Be(comprobante.OperacionId);
+        servidor.Repo.Operaciones.Should().HaveCount(2);
+    }
+
+    [Fact]
     public async Task Retiro_2000_sin_supervisor_responde_403_y_con_autorizacion_responde_201()
     {
         await using var servidor = await ServidorApiPruebas.IniciarAsync(saldoInicialGaveta: 5000.00m, saldoCuenta: 5000.00m);
@@ -203,7 +246,8 @@ public sealed class OperacionesApiTests
         var openapi = await swagger.Content.ReadAsStringAsync();
         openapi.Should().Contain("/api/v1/cajeros/operaciones/deposito")
             .And.Contain("/api/v1/cajeros/operaciones/retiro")
-            .And.Contain("/api/v1/cajeros/operaciones/autorizaciones");
+            .And.Contain("/api/v1/cajeros/operaciones/autorizaciones")
+            .And.Contain("/api/v1/cajeros/operaciones/{id}/reverso");
     }
 
     private static async Task<HttpResponseMessage> EnviarConIdempotenciaAsync(

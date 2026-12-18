@@ -58,6 +58,10 @@ public sealed class OperacionVentanillaRepositorio(CajerosDbContext db) : IOpera
             .AsNoTracking()
             .FirstOrDefaultAsync(o => o.ClaveIdempotencia == claveIdempotencia, ct);
 
+    public Task<bool> ExisteReversoAsync(Guid operacionOriginalId, CancellationToken ct) =>
+        db.OperacionesVentanilla
+            .AnyAsync(o => o.OperacionReversadaId == operacionOriginalId, ct);
+
     public async Task<decimal?> ObtenerLimiteOperacionAsync(string rol, string tipo, CancellationToken ct)
     {
         var filas = await db.Database

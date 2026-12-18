@@ -1,3 +1,5 @@
+using BancoChillo.Auditoria.Domain.Registros;
+
 namespace BancoChillo.Auditoria.Application.Registros.Comandos;
 
 public static class MapeadorTipoOperacion
@@ -9,6 +11,9 @@ public static class MapeadorTipoOperacion
         "cajeros.caja.cerrada" => "CIERRE_CAJA",
         "cajeros.deposito.registrado" => "DEPOSITO",
         "cajeros.retiro.registrado" => "RETIRO",
+        "cajeros.operacion.reversada" => TipoOperacion.Reverso,
+        "auth.usuario.modificado" => TipoOperacion.GestionUsuario,
+        "creditos.solicitud.resuelta" => TipoOperacion.SolicitudCredito,
         "transacciones.transferencia.completada" => "TRANSFERENCIA",
         _ => null,
     };

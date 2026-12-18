@@ -14,8 +14,18 @@ public sealed class RegistroAuditoriaRepositorio(AuditoriaDbContext db) : IRegis
             .Select(r => r.HashIntegridad)
             .FirstOrDefaultAsync(ct);
 
-    public Task<bool> ExisteEventoAsync(Guid eventoId, CancellationToken ct) =>
-        db.RegistrosAuditoria.AnyAsync(r => r.EventoId == eventoId, ct);
+    public async Task<bool> RegistrarEventoProcesadoAsync(Guid eventoId, CancellationToken ct)
+    {
+        var filasInsertadas = await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO auditoria_bc.eventos_procesados (evento_id)
+            VALUES ({eventoId})
+            ON CONFLICT (evento_id) DO NOTHING
+            """,
+            ct);
+
+        return filasInsertadas == 1;
+    }
 
     public Task<RegistroAuditoria?> ObtenerPorIdAsync(long id, CancellationToken ct) =>
         db.RegistrosAuditoria
@@ -67,10 +77,15 @@ public sealed class RegistroAuditoriaRepositorio(AuditoriaDbContext db) : IRegis
         return (datos, total);
     }
 
-    public async Task<IReadOnlyList<RegistroAuditoria>> ObtenerCadenaAsync(CancellationToken ct) =>
+    public async Task<IReadOnlyList<RegistroAuditoria>> ObtenerLoteCadenaAsync(
+        long ultimoId,
+        int tamanio,
+        CancellationToken ct) =>
         await db.RegistrosAuditoria
             .AsNoTracking()
+            .Where(r => r.Id > ultimoId)
             .OrderBy(r => r.Id)
+            .Take(tamanio)
             .ToListAsync(ct);
 
     public Task GuardarCambiosAsync(CancellationToken ct) => db.SaveChangesAsync(ct);

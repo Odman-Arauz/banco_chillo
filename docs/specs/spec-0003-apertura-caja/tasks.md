@@ -15,4 +15,4 @@
 - [x] **T6:** Agregar once pruebas unitarias de apertura y asignación.
 - [x] **T7:** Validar build, 27 tests, SQL con PostgreSQL temporal y diff.
 - [ ] Validación manual por Docker/Gateway pendiente: Docker no está instalado en esta computadora.
-- [ ] **T8:** Publicar PR hacia la rama #21 y solicitar revisión.
+- [x] **T8:** Publicar PR #76 hacia #73 y solicitar revisión cruzada a Josué.

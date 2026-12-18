@@ -1,4 +1,6 @@
 using BancoChillo.Cajeros.Domain.Agencias;
+using BancoChillo.Cajeros.Domain.Denominaciones;
+using BancoChillo.Cajeros.Domain.Sesiones;
 using BancoChillo.Cajeros.Domain.Ventanillas;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,6 +16,10 @@ public sealed class CajerosDbContext(DbContextOptions<CajerosDbContext> options)
 
     public DbSet<Agencia> Agencias => Set<Agencia>();
     public DbSet<Ventanilla> Ventanillas => Set<Ventanilla>();
+    public DbSet<Denominacion> Denominaciones => Set<Denominacion>();
+    public DbSet<AsignacionVentanilla> AsignacionesVentanilla => Set<AsignacionVentanilla>();
+    public DbSet<SesionCaja> SesionesCaja => Set<SesionCaja>();
+    public DbSet<AperturaDenominacion> AperturaDenominaciones => Set<AperturaDenominacion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

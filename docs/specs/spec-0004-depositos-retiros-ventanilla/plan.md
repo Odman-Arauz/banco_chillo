@@ -1,10 +1,9 @@
 # Plan de Implementación: Registro de Depósitos y Retiros en Ventanilla
 
 - **Especificación:** `SPEC-0004`
-- **Issue:** #4 — registro de depósitos y retiros con verificación de límites
-- **Estimación inicial:** 3 días / 12 horas (sujeta a refinamiento tras revisar dependencias y decisiones pendientes)
-- **Estado del plan:** Propuesta documental; no se ha iniciado implementación
-- **Rama prevista:** `feat/4-depositos-retiros-cajero`
+- **Issue:** #4 · #47 — registro de depósitos y retiros con verificación de límites, autorización de supervisor e idempotencia
+- **Estado del plan:** Implementación en curso (Issue #47)
+- **Rama:** `feat/47-depositos-retiros`
 - **Base de integración indicada por el proyecto:** `develop`
 
 ---
@@ -54,7 +53,8 @@ Este plan es una guía para trabajo futuro. No certifica que las capas, contrato
     - Índices reales: `idx_operaciones_ventanilla_sesion_creado` sobre `(sesion_caja_id, creado_en)` e `idx_operaciones_ventanilla_cuenta_creado` sobre `(numero_cuenta, creado_en DESC)`.
   - **`cajeros_bc.limites_operacion`**:
     - `id SERIAL PRIMARY KEY`, `rol VARCHAR(50) NOT NULL` (referencia lógica a `auth_bc.roles(codigo)`), `tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('DEPOSITO', 'RETIRO'))`, `monto_maximo NUMERIC(14, 2) NOT NULL CHECK (monto_maximo > 0)`, `UNIQUE (rol, tipo)`.
-- Implementar adaptador de comunicación al servicio de Transacciones con timeout, correlación y tratamiento de errores definido.
+- Persistir autorizaciones en `database/schema/03-cajeros/06-autorizaciones-retiro.sql` (`cajeros_bc.autorizaciones_retiro` append-only y columnas `autorizacion_id`, `numero_comprobante`, `declaracion_fondos` en `cajeros_bc.operaciones_ventanilla`).
+- Implementar adaptador `ClienteCuentas` hacia el servicio de **Cuentas** (no Transacciones, porque el saldo vive en `cuentas_bc`) con timeout de 5 s, token `ROLE_SERVICIO`, manejo de 503 e idempotencia mediante `idOperacionOrigen`.
 - Usar transacción local/outbox o el patrón de consistencia aprobado para publicar/confirmar movimiento.
 - Proteger credenciales de servicios mediante configuración segura, sin secretos en el repositorio.
 - Incorporar consulta de estado o reconciliación de operaciones inciertas cuando aplique.
@@ -143,9 +143,9 @@ Este plan es una guía para trabajo futuro. No certifica que las capas, contrato
 
 ## 6. Criterios de Listo para Implementación
 
-- [ ] Spec revisada y aprobada por responsables funcional y técnico.
-- [ ] Decisiones de supervisor, identificación del titular, UAFE y códigos HTTP resueltas.
-- [ ] Contrato de integración Cajeros–Transacciones y garantía de idempotencia definidos.
-- [ ] Estrategia para fallos parciales, timeout y reconciliación documentada.
-- [ ] Modelos existentes de caja y transacciones revisados para evitar duplicidad.
-- [ ] Datos y ambiente de pruebas sintéticos disponibles.
+- [x] Spec revisada y aprobada por responsables funcional y técnico.
+- [x] Decisiones de supervisor, identificación del titular, UAFE y códigos HTTP resueltas.
+- [x] Contrato de integración Cajeros–Cuentas y garantía de idempotencia definidos.
+- [x] Estrategia para fallos parciales, timeout y reconciliación documentada.
+- [x] Modelos existentes de caja y cuentas revisados para evitar duplicidad.
+- [x] Datos y ambiente de pruebas sintéticos disponibles.

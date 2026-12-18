@@ -20,7 +20,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\BancoChillo.Cajeros.Api\BancoChillo.Cajeros.Api.csproj" />
     <ProjectReference Include="..\..\BancoChillo.Cajeros.Application\BancoChillo.Cajeros.Application.csproj" />
+    <ProjectReference Include="..\..\BancoChillo.Cajeros.Infrastructure\BancoChillo.Cajeros.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

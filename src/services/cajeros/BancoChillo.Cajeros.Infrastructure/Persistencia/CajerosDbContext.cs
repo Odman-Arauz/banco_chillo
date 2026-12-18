@@ -1,4 +1,5 @@
 using BancoChillo.Cajeros.Domain.Agencias;
+using BancoChillo.Cajeros.Domain.Operaciones;
 using Microsoft.EntityFrameworkCore;
 
 namespace BancoChillo.Cajeros.Infrastructure.Persistencia;
@@ -12,6 +13,8 @@ public sealed class CajerosDbContext(DbContextOptions<CajerosDbContext> options)
     public const string Esquema = "cajeros_bc";
 
     public DbSet<Agencia> Agencias => Set<Agencia>();
+    public DbSet<OperacionVentanilla> OperacionesVentanilla => Set<OperacionVentanilla>();
+    public DbSet<AutorizacionRetiro> AutorizacionesRetiro => Set<AutorizacionRetiro>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

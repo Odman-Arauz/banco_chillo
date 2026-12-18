@@ -10,6 +10,7 @@ public sealed class CuentasDbContext(DbContextOptions<CuentasDbContext> options)
 
     public DbSet<Socio> Socios => Set<Socio>();
     public DbSet<Cuenta> Cuentas => Set<Cuenta>();
+    public DbSet<MovimientoCuenta> Movimientos => Set<MovimientoCuenta>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -18,7 +18,7 @@
 | **03 · Autenticación** | Login, Verificación MFA (6 dígitos), Bloqueo de cuenta | App + Web | @Odman-Arauz | ✅ Entregada | [`docs/mockups/auth/`](./auth/) |
 | **04 · Banca Personal (Socio)** | Posición consolidada, Detalle de movimientos, Transferencia (3 pasos) | App (Móvil) | @MathiasAlex2005 | ⏳ Pendiente | `docs/mockups/banca-personal/` |
 | **05 · Cajeros y Ventanilla** | Apertura de caja, Depósito/Retiro, Arqueo y cierre inmutable | Web 1440px | @jostin1224jp / @MateoPupiales37 | ⏳ Pendiente | `docs/mockups/cajeros/` |
-| **06 · Créditos** | Simulador (francesa/alemana), Tabla de amortización | App + Web | @jostin1224jp | ⏳ Pendiente | `docs/mockups/creditos/` |
+| **06 · Créditos** | Simulador (francesa/alemana), Tabla de amortización | App + Web responsiva | @jostin1224jp | ✅ Simulador y tabla comparativa | [`docs/mockups/creditos/`](./creditos/) |
 | **07 · Auditoría** | Bitácora de eventos con filtros, detalle antes/después con hash | Web | @josuebj72-ai | ✅ Entregada | [`docs/mockups/auditoria/`](./auditoria/) |
 | **08 · Notificaciones** | Preferencias push/email/SMS y bandeja de envíos | App + Web | @MateoPupiales37 | ⏳ Pendiente | `docs/mockups/notificaciones/` |
 

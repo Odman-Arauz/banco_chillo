@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulador de crédito | Banco Chillo</title>
+  <link rel="stylesheet" href="mockups.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="rail" aria-label="Navegación principal">
+      <a class="brand" href="#inicio" aria-label="Banco Chillo, inicio">
+        <span class="brand-mark">BC</span><span class="brand-name">Banco Chillo<span class="brand-sub">CRÉDITOS</span></span>
+      </a>
+      <p class="nav-label">Módulo créditos</p>
+      <nav class="nav">
+        <a href="#inicio"><span class="nav-icon">⌂</span>Inicio</a>
+        <a href="#solicitudes"><span class="nav-icon">▤</span>Solicitudes</a>
+        <a href="01-simulador.html" aria-current="page"><span class="nav-icon">◷</span>Simulador</a>
+        <a href="#productos"><span class="nav-icon">▦</span>Productos</a>
+        <a href="#reportes"><span class="nav-icon">≡</span>Reportes</a>
+      </nav>
+      <div class="rail-footer">Simulación local<br>No constituye aprobación</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="crumb">Créditos <span aria-hidden="true">/</span> Simulador</div>
+        <div class="user"><span>Oficial Demo</span><span class="avatar" aria-hidden="true">OD</span></div>
+      </header>
+      <section class="content">
+        <div class="heading">
+          <div>
+            <p class="eyebrow">Planificación financiera</p>
+            <h1>Simulador de crédito</h1>
+            <p class="subtitle">Compara cuotas y revisa el calendario estimado de pagos.</p>
+          </div>
+          <span class="status">SIMULACIÓN</span>
+        </div>
+
+        <div class="workspace">
+          <section class="controls" aria-labelledby="inputs-heading">
+            <div class="section-head"><h2 id="inputs-heading">Datos del crédito</h2><span>USD · valores de ejemplo</span></div>
+            <form class="form" id="calculator">
+              <div class="form-field">
+                <label for="product">Producto</label>
+                <select class="input" id="product">
+                  <option value="CONSUMO" data-rate="16.5" data-min="500" data-max="20000">Consumo</option>
+                  <option value="MICROCREDITO" data-rate="20" data-min="100" data-max="10000">Microcrédito</option>
+                  <option value="EMERGENTE" data-rate="14.5" data-min="100" data-max="3000">Emergente</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="amount">Monto solicitado</label>
+                <div class="input-group"><span>$</span><input class="input" id="amount" type="number" min="500" max="20000" step="50" value="5000" required></div>
+                <span class="hint" id="amount-hint">Rango de producto: $500.00 a $20,000.00</span>
+              </div>
+              <div class="form-field">
+                <label for="rate">Tasa anual aplicada</label>
+                <div class="input-group"><input class="input" id="rate" type="number" min="0" max="100" step="0.01" value="16.5" required><span style="padding:0 11px 0 0">%</span></div>
+              </div>
+              <div class="form-field">
+                <label for="term">Plazo</label>
+                <div class="input-group"><input class="input" id="term" type="number" min="1" max="60" step="1" value="24" required><span style="padding:0 11px 0 0">meses</span></div>
+              </div>
+              <fieldset class="form-field" style="border:0;padding:0;margin:0">
+                <legend style="margin-bottom:7px">Sistema de amortización</legend>
+                <div class="segment">
+                  <label><input type="radio" name="method" value="FRANCES" checked><span>Francés</span></label>
+                  <label><input type="radio" name="method" value="ALEMAN"><span>Alemán</span></label>
+                </div>
+              </fieldset>
+              <p class="method-note" id="method-note">Francés: cuota periódica constante; la proporción de capital aumenta y el interés disminuye.</p>
+              <button class="button button-primary" type="submit">Actualizar simulación</button>
+            </form>
+          </section>
+
+          <section class="results" aria-labelledby="results-heading">
+            <div class="result-heading">
+              <div><h2 id="results-heading">Resumen estimado</h2><p id="summary-caption">Consumo · 24 meses · tasa anual 16.50%</p></div>
+              <span class="method-label" id="method-label">SISTEMA FRANCÉS</span>
+            </div>
+            <div class="metrics" aria-live="polite">
+              <div class="metric"><span>Cuota inicial</span><strong id="first-payment">$0.00</strong><small id="payment-caption">Cuota mensual estimada</small></div>
+              <div class="metric"><span>Total estimado</span><strong id="total-payment">$0.00</strong><small>Capital + interés</small></div>
+              <div class="metric"><span>Interés total</span><strong id="total-interest">$0.00</strong><small>Durante el plazo</small></div>
+            </div>
+            <div class="table-title"><h2>Tabla de amortización</h2><span id="row-count">24 cuotas</span></div>
+            <div class="table-wrap" tabindex="0" aria-label="Tabla de amortización, desplazable">
+              <table>
+                <thead><tr><th>Mes</th><th>Cuota</th><th>Capital</th><th>Interés</th><th>Saldo</th></tr></thead>
+                <tbody id="schedule"></tbody>
+              </table>
+            </div>
+            <div class="table-foot"><span>Montos estimados; no incluyen cargos adicionales.</span><strong id="schedule-total">Total: $0.00</strong></div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+  <nav class="mobile-nav" aria-label="Navegación móvil"><a href="#inicio">⌂<span>Inicio</span></a><a href="#solicitudes">▤<span>Solicitudes</span></a><a href="01-simulador.html" aria-current="page">◷<span>Simulador</span></a><a href="#productos">▦<span>Productos</span></a></nav>
+  <script>
+    const form = document.querySelector("#calculator");
+    const product = document.querySelector("#product");
+    const amount = document.querySelector("#amount");
+    const rate = document.querySelector("#rate");
+    const term = document.querySelector("#term");
+    const formatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+    const roundMoney = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+
+    function calculate() {
+      const principal = Number(amount.value);
+      const annualRate = Number(rate.value);
+      const months = Number(term.value);
+      const method = document.querySelector('input[name="method"]:checked').value;
+      if (!Number.isFinite(principal) || principal <= 0 || !Number.isFinite(months) || months < 1 || months > 60 || annualRate < 0 || annualRate > 100) return;
+
+      const monthlyRate = annualRate / 1200;
+      const fixedPrincipal = principal / months;
+      let balance = principal;
+      let interestTotal = 0;
+      let paymentTotal = 0;
+      const rows = [];
+
+      for (let month = 1; month <= months; month++) {
+        const interest = roundMoney(balance * monthlyRate);
+        const frenchPayment = monthlyRate === 0
+          ? roundMoney(principal / months)
+          : roundMoney(principal * monthlyRate / (1 - Math.pow(1 + monthlyRate, -months)));
+        const capital = method === "FRANCES"
+          ? roundMoney(month === months ? balance : frenchPayment - interest)
+          : roundMoney(month === months ? balance : fixedPrincipal);
+        const roundedCapital = roundMoney(capital);
+        const payment = roundMoney(roundedCapital + interest);
+        balance = roundMoney(Math.max(0, balance - roundedCapital));
+        interestTotal = roundMoney(interestTotal + interest);
+        paymentTotal = roundMoney(paymentTotal + payment);
+        rows.push({ month, payment, capital: roundedCapital, interest, balance });
+      }
+
+      const productName = product.selectedOptions[0].textContent;
+      document.querySelector("#summary-caption").textContent = `${productName} · ${months} meses · tasa anual ${annualRate.toFixed(2)}%`;
+      document.querySelector("#method-label").textContent = method === "FRANCES" ? "SISTEMA FRANCÉS" : "SISTEMA ALEMÁN";
+      document.querySelector("#method-note").textContent = method === "FRANCES"
+        ? "Francés: cuota periódica constante; la proporción de capital aumenta y el interés disminuye."
+        : "Alemán: amortización de capital constante; la cuota total disminuye conforme baja el saldo.";
+      document.querySelector("#first-payment").textContent = formatter.format(rows[0].payment);
+      document.querySelector("#payment-caption").textContent = method === "FRANCES" ? "Cuota mensual estimada" : "Primera cuota estimada";
+      document.querySelector("#total-payment").textContent = formatter.format(paymentTotal);
+      document.querySelector("#total-interest").textContent = formatter.format(interestTotal);
+      document.querySelector("#schedule-total").textContent = `Total: ${formatter.format(paymentTotal)}`;
+      document.querySelector("#row-count").textContent = `${months} ${months === 1 ? "cuota" : "cuotas"}`;
+      document.querySelector("#schedule").innerHTML = rows.map((row) => `
+        <tr><td>${row.month}</td><td>${formatter.format(row.payment)}</td><td>${formatter.format(row.capital)}</td><td>${formatter.format(row.interest)}</td><td>${formatter.format(row.balance)}</td></tr>
+      `).join("");
+    }
+
+    product.addEventListener("change", () => {
+      const option = product.selectedOptions[0];
+      const minimum = Number(option.dataset.min);
+      const maximum = Number(option.dataset.max);
+      amount.min = minimum;
+      amount.max = maximum;
+      if (Number(amount.value) < minimum || Number(amount.value) > maximum) {
+        amount.value = Math.min(maximum, Math.max(minimum, Number(amount.value)));
+      }
+      rate.value = option.dataset.rate;
+      document.querySelector("#amount-hint").textContent = `Rango de producto: ${formatter.format(minimum)} a ${formatter.format(maximum)}`;
+      calculate();
+    });
+    form.addEventListener("submit", (event) => { event.preventDefault(); calculate(); });
+    form.addEventListener("input", calculate);
+    form.addEventListener("change", calculate);
+    calculate();
+  </script>
+</body>
+</html>

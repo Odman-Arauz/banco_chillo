@@ -168,13 +168,15 @@ erDiagram
 
 ---
 
-## 4. Esquema `cajeros_bc` (Cajeros — Base + Issue #22 · PR #39)
+## 4. Esquema `cajeros_bc` (Cajeros — Issues #20 y #22 · PR #71 y PR #39)
 
 ```mermaid
 erDiagram
     agencias ||--o{ ventanillas : "contiene"
     ventanillas ||--o{ sesiones_caja : "abre"
-    sesiones_caja ||--o{ arqueo_denominaciones : "detalla"
+    ventanillas ||--o{ asignaciones_ventanilla : "asigna"
+    sesiones_caja ||--o{ apertura_denominaciones : "desglosa"
+    denominaciones ||--o{ apertura_denominaciones : "identifica"
     sesiones_caja ||--o{ operaciones_ventanilla : "registra"
 
     agencias {
@@ -195,6 +197,15 @@ erDiagram
         varchar estado
     }
 
+    asignaciones_ventanilla {
+        uuid id PK
+        int ventanilla_id FK
+        uuid cajero_id
+        timestamptz vigente_desde
+        timestamptz vigente_hasta
+        uuid asignado_por
+    }
+
     sesiones_caja {
         uuid id PK
         int ventanilla_id FK
@@ -209,11 +220,18 @@ erDiagram
         text observaciones
     }
 
-    arqueo_denominaciones {
+    denominaciones {
         serial id PK
+        varchar tipo
+        numeric valor
+        boolean activa
+    }
+
+    apertura_denominaciones {
+        bigserial id PK
         uuid sesion_caja_id FK
-        varchar tipo_dinero
-        numeric denominacion
+        int denominacion_id FK
+        numeric valor_unitario
         int cantidad
         numeric subtotal
     }
@@ -244,7 +262,44 @@ erDiagram
 
 ---
 
-## 5. Esquema `auditoria_bc` (Auditoría — Issue #22 · PR #39)
+## 5. Esquema `creditos_bc` (Créditos — Issue #20 · PR #71)
+
+```mermaid
+erDiagram
+    productos_credito ||--o{ solicitudes_credito : "clasifica"
+
+    productos_credito {
+        serial id PK
+        varchar codigo UK
+        varchar nombre
+        numeric tasa_anual
+        numeric monto_minimo
+        numeric monto_maximo
+        int plazo_minimo_meses
+        int plazo_maximo_meses
+        boolean activo
+    }
+
+    solicitudes_credito {
+        uuid id PK
+        uuid socio_id
+        int producto_id FK
+        numeric monto
+        int plazo_meses
+        varchar sistema_amortizacion
+        numeric tasa_aplicada
+        varchar estado
+        timestamptz creado_en
+    }
+```
+
+- `solicitudes_credito.socio_id` es una **referencia lógica** a `cuentas_bc.socios(id)`: no se crea una FK entre esquemas.
+- `solicitudes_credito.producto_id` sí es FK local a `creditos_bc.productos_credito(id)`.
+- Los sistemas de amortización admitidos son `FRANCES` y `ALEMAN`; los estados son `SIMULADA`, `SOLICITADA`, `APROBADA` y `RECHAZADA`.
+
+---
+
+## 6. Esquema `auditoria_bc` (Auditoría — Issue #22 · PR #39)
 
 ```mermaid
 erDiagram
@@ -267,7 +322,7 @@ erDiagram
 
 ---
 
-## 6. Esquema `notificaciones_bc` (Notificaciones — Base)
+## 7. Esquema `notificaciones_bc` (Notificaciones — Base)
 
 ```mermaid
 erDiagram
@@ -285,7 +340,7 @@ erDiagram
 
 ---
 
-## 7. Referencias Lógicas entre Servicios (Sin FK entre Esquemas)
+## 8. Referencias Lógicas entre Servicios (Sin FK entre Esquemas)
 
 | Esquema origen | Tabla y columna | Referencia lógica a | Propósito |
 |---|---|---|---|
@@ -299,6 +354,7 @@ erDiagram
 | `transacciones_bc` | `transferencias.cuenta_origen` | `cuentas_bc.cuentas(numero)` | Cuenta debitada en la transferencia |
 | `transacciones_bc` | `transferencias.cuenta_destino` | `cuentas_bc.cuentas(numero)` | Cuenta acreditada (transferencia interna) |
 | `transacciones_bc` | `transferencias.solicitado_por` | `auth_bc.usuarios(id)` | Usuario que solicita la transferencia |
+| `creditos_bc` | `solicitudes_credito.socio_id` | `cuentas_bc.socios(id)` | Socio que solicita o simula el crédito |
 | `auditoria_bc` | `bitacora_operaciones.usuario_id` | `auth_bc.usuarios(id)` | Actor responsable del evento auditado |
 
-> **Nota de estado (Semana 5):** Quedan pendientes de incorporar a este documento los esquemas `creditos_bc` (Issue #20) y las tablas adicionales de `notificaciones_bc` y arqueo/cierre de caja (Issue #24) una vez que se abran sus Pull Requests correspondientes.
+> **Nota de estado (Semana 5):** Los diagramas reflejan `creditos_bc` y la apertura de caja del PR #71. Las tablas adicionales de notificaciones y el arqueo/cierre se incorporarán cuando se integre el Issue #24.

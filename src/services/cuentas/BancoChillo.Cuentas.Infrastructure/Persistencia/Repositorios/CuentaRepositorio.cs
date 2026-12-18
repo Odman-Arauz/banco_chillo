@@ -19,7 +19,7 @@ public sealed class CuentaRepositorio(CuentasDbContext db) : ICuentaRepositorio
         db.Cuentas.AsNoTracking().FirstOrDefaultAsync(x => x.Numero == numero, ct);
 
     public Task<Cuenta?> ObtenerParaMovimientoAsync(string numero, CancellationToken ct) =>
-        db.Cuentas.FirstOrDefaultAsync(x => x.Numero == numero, ct);
+        db.Cuentas.Include(x => x.Socio).FirstOrDefaultAsync(x => x.Numero == numero, ct);
 
     public Task<Cuenta?> ObtenerDetallePorNumeroAsync(string numero, CancellationToken ct) =>
         db.Cuentas.AsNoTracking()
@@ -49,6 +49,29 @@ public sealed class CuentaRepositorio(CuentasDbContext db) : ICuentaRepositorio
                      x.IdOperacionOrigen == idOperacionOrigen &&
                      x.Tipo == tipo,
                 ct);
+
+    public async Task<IReadOnlyList<Movimiento>> ListarMovimientosAsync(
+        Guid cuentaId,
+        DateTimeOffset? desde,
+        DateTimeOffset? hasta,
+        string? tipo,
+        int pagina,
+        int tamanio,
+        CancellationToken ct) =>
+        await FiltrarMovimientos(cuentaId, desde, hasta, tipo)
+            .OrderByDescending(x => x.CreadoEn)
+            .ThenByDescending(x => x.Id)
+            .Skip((pagina - 1) * tamanio)
+            .Take(tamanio)
+            .ToListAsync(ct);
+
+    public Task<int> ContarMovimientosAsync(
+        Guid cuentaId,
+        DateTimeOffset? desde,
+        DateTimeOffset? hasta,
+        string? tipo,
+        CancellationToken ct) =>
+        FiltrarMovimientos(cuentaId, desde, hasta, tipo).CountAsync(ct);
 
     // Una cuenta BLOQUEADA sigue teniendo saldo: solo las CERRADAS permiten dar de baja al socio.
     public Task<bool> TieneCuentasActivasAsync(Guid socioId, CancellationToken ct) =>
@@ -97,5 +120,52 @@ public sealed class CuentaRepositorio(CuentasDbContext db) : ICuentaRepositorio
         var resultado = await operacion();
         await transaccion.CommitAsync(ct);
         return resultado;
+    }
+
+    public async Task<T> EjecutarConBloqueoAsync<T>(
+        string numeroOrigen,
+        string numeroDestino,
+        Func<Task<T>> operacion,
+        CancellationToken ct)
+    {
+        await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+        foreach (var numero in new[] { numeroOrigen, numeroDestino }
+                     .Distinct(StringComparer.Ordinal)
+                     .OrderBy(x => x, StringComparer.Ordinal))
+        {
+            _ = await db.Cuentas
+                .FromSqlInterpolated(
+                    $"SELECT * FROM cuentas_bc.cuentas WHERE numero = {numero} FOR UPDATE")
+                .ToListAsync(ct);
+        }
+
+        var resultado = await operacion();
+        await transaccion.CommitAsync(ct);
+        return resultado;
+    }
+
+    private IQueryable<Movimiento> FiltrarMovimientos(
+        Guid cuentaId,
+        DateTimeOffset? desde,
+        DateTimeOffset? hasta,
+        string? tipo)
+    {
+        var consulta = db.Movimientos.AsNoTracking().Where(x => x.CuentaId == cuentaId);
+        if (desde.HasValue)
+        {
+            consulta = consulta.Where(x => x.CreadoEn >= desde.Value);
+        }
+
+        if (hasta.HasValue)
+        {
+            consulta = consulta.Where(x => x.CreadoEn <= hasta.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(tipo))
+        {
+            consulta = consulta.Where(x => x.Tipo == tipo);
+        }
+
+        return consulta;
     }
 }

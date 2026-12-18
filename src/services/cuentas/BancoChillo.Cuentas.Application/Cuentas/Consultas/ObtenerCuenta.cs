@@ -20,7 +20,8 @@ public sealed class ObtenerCuentaHandler(ICuentaRepositorio cuentas)
             cuenta.TipoCuenta.Codigo,
             cuenta.SaldoDisponible,
             $"{cuenta.Socio.Nombres} {cuenta.Socio.Apellidos}",
-            cuenta.Socio.Identificacion);
+            cuenta.Socio.Identificacion,
+            cuenta.Socio.UsuarioId);
     }
 }
 
@@ -30,4 +31,5 @@ public sealed record CuentaConTitularDto(
     string Tipo,
     decimal SaldoDisponible,
     string Titular,
-    string IdentificacionTitular);
+    string IdentificacionTitular,
+    Guid? SocioUsuarioId);

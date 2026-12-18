@@ -154,21 +154,119 @@ public sealed class CuentaTests
         repositorio.Cuenta.SaldoDisponible.Should().Be(100m);
     }
 
-    private static Cuenta NuevaCuenta() =>
-        Cuenta.Abrir(Guid.NewGuid(), 1, "2200000100", DateTimeOffset.UtcNow);
-
-    private sealed class CuentaRepositorioEnMemoria(Cuenta cuenta) : ICuentaRepositorio
+    [Fact]
+    public async Task RegistrarTransferenciaInterna_DebitaYAcreditaEnUnaOperacion()
     {
-        private Movimiento? _pendiente;
+        var origen = NuevaCuenta("2200000100");
+        origen.Acreditar(200m);
+        var destino = NuevaCuenta("2200000101");
+        var repositorio = new CuentaRepositorioEnMemoria(origen, destino);
+        var handler = new RegistrarTransferenciaInternaHandler(repositorio);
 
-        public Cuenta Cuenta { get; } = cuenta;
+        var resultado = await handler.Handle(
+            new RegistrarTransferenciaInternaComando(
+                origen.Numero, destino.Numero, 75.25m, Guid.NewGuid()),
+            CancellationToken.None);
+
+        origen.SaldoDisponible.Should().Be(124.75m);
+        destino.SaldoDisponible.Should().Be(75.25m);
+        resultado.SaldoOrigen.Should().Be(124.75m);
+        resultado.SaldoDestino.Should().Be(75.25m);
+        resultado.EsRepetido.Should().BeFalse();
+        repositorio.Movimientos.Should().HaveCount(2);
+        repositorio.Movimientos.Select(x => x.Tipo).Should()
+            .BeEquivalentTo(TipoMovimiento.Debito, TipoMovimiento.Credito);
+        repositorio.Movimientos.Select(x => x.IdOperacionOrigen).Distinct().Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task RegistrarTransferenciaInterna_ReintentoDevuelveLosMismosMovimientos()
+    {
+        var origen = NuevaCuenta("2200000100");
+        origen.Acreditar(200m);
+        var destino = NuevaCuenta("2200000101");
+        var repositorio = new CuentaRepositorioEnMemoria(origen, destino);
+        var handler = new RegistrarTransferenciaInternaHandler(repositorio);
+        var comando = new RegistrarTransferenciaInternaComando(
+            origen.Numero, destino.Numero, 75m, Guid.NewGuid());
+
+        var primero = await handler.Handle(comando, CancellationToken.None);
+        var segundo = await handler.Handle(comando, CancellationToken.None);
+
+        segundo.MovimientoDebitoId.Should().Be(primero.MovimientoDebitoId);
+        segundo.MovimientoCreditoId.Should().Be(primero.MovimientoCreditoId);
+        segundo.EsRepetido.Should().BeTrue();
+        origen.SaldoDisponible.Should().Be(125m);
+        destino.SaldoDisponible.Should().Be(75m);
+        repositorio.Movimientos.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task RegistrarTransferenciaInterna_SaldoInsuficiente_NoGuardaMovimientos()
+    {
+        var origen = NuevaCuenta("2200000100");
+        origen.Acreditar(50m);
+        var destino = NuevaCuenta("2200000101");
+        var repositorio = new CuentaRepositorioEnMemoria(origen, destino);
+        var handler = new RegistrarTransferenciaInternaHandler(repositorio);
+
+        var accion = () => handler.Handle(
+            new RegistrarTransferenciaInternaComando(
+                origen.Numero, destino.Numero, 100m, Guid.NewGuid()),
+            CancellationToken.None);
+
+        await accion.Should().ThrowAsync<ExcepcionDominio>().WithMessage("Saldo insuficiente.");
+        origen.SaldoDisponible.Should().Be(50m);
+        destino.SaldoDisponible.Should().Be(0m);
+        repositorio.Movimientos.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task RegistrarTransferenciaInterna_MismoIdConMontoDistinto_LanzaConflicto()
+    {
+        var origen = NuevaCuenta("2200000100");
+        origen.Acreditar(200m);
+        var destino = NuevaCuenta("2200000101");
+        var repositorio = new CuentaRepositorioEnMemoria(origen, destino);
+        var handler = new RegistrarTransferenciaInternaHandler(repositorio);
+        var idOperacion = Guid.NewGuid();
+        await handler.Handle(
+            new RegistrarTransferenciaInternaComando(
+                origen.Numero, destino.Numero, 75m, idOperacion),
+            CancellationToken.None);
+
+        var accion = () => handler.Handle(
+            new RegistrarTransferenciaInternaComando(
+                origen.Numero, destino.Numero, 76m, idOperacion),
+            CancellationToken.None);
+
+        await accion.Should().ThrowAsync<ExcepcionConflicto>();
+        repositorio.Movimientos.Should().HaveCount(2);
+        origen.SaldoDisponible.Should().Be(125m);
+        destino.SaldoDisponible.Should().Be(75m);
+    }
+
+    private static Cuenta NuevaCuenta() =>
+        NuevaCuenta("2200000100");
+
+    private static Cuenta NuevaCuenta(string numero) =>
+        Cuenta.Abrir(Guid.NewGuid(), 1, numero, DateTimeOffset.UtcNow);
+
+    private sealed class CuentaRepositorioEnMemoria : ICuentaRepositorio
+    {
+        private readonly List<Movimiento> _pendientes = [];
+        private readonly List<Cuenta> _cuentas;
+
+        public CuentaRepositorioEnMemoria(params Cuenta[] cuentas) => _cuentas = [.. cuentas];
+
+        public Cuenta Cuenta => _cuentas[0];
         public List<Movimiento> Movimientos { get; } = [];
 
         public Task<IReadOnlyList<Cuenta>> ListarPorSocioAsync(Guid socioId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<Cuenta>>([]);
 
         public Task<Cuenta?> ObtenerPorNumeroAsync(string numero, CancellationToken ct) =>
-            Task.FromResult(numero == Cuenta.Numero ? Cuenta : null);
+            Task.FromResult(_cuentas.FirstOrDefault(x => x.Numero == numero));
 
         public Task<Cuenta?> ObtenerParaMovimientoAsync(string numero, CancellationToken ct) =>
             ObtenerPorNumeroAsync(numero, ct);
@@ -192,6 +290,29 @@ public sealed class CuentaTests
                 x.IdOperacionOrigen == idOperacionOrigen &&
                 x.Tipo == tipo));
 
+        public Task<IReadOnlyList<Movimiento>> ListarMovimientosAsync(
+            Guid cuentaId,
+            DateTimeOffset? desde,
+            DateTimeOffset? hasta,
+            string? tipo,
+            int pagina,
+            int tamanio,
+            CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<Movimiento>>(
+                Movimientos.Where(x => x.CuentaId == cuentaId)
+                    .OrderByDescending(x => x.CreadoEn)
+                    .Skip((pagina - 1) * tamanio)
+                    .Take(tamanio)
+                    .ToList());
+
+        public Task<int> ContarMovimientosAsync(
+            Guid cuentaId,
+            DateTimeOffset? desde,
+            DateTimeOffset? hasta,
+            string? tipo,
+            CancellationToken ct) =>
+            Task.FromResult(Movimientos.Count(x => x.CuentaId == cuentaId));
+
         public Task<bool> TieneCuentasActivasAsync(Guid socioId, CancellationToken ct) =>
             Task.FromResult(false);
 
@@ -199,18 +320,25 @@ public sealed class CuentaTests
         {
         }
 
-        public void Agregar(Movimiento movimiento) => _pendiente = movimiento;
+        public void Agregar(Movimiento movimiento) => _pendientes.Add(movimiento);
 
         public Task GuardarCambiosAsync(CancellationToken ct) => Task.CompletedTask;
 
         public Task<ResultadoGuardadoMovimiento> GuardarMovimientoAsync(CancellationToken ct)
         {
-            Movimientos.Add(_pendiente!);
-            _pendiente = null;
+            Movimientos.AddRange(_pendientes);
+            _pendientes.Clear();
             return Task.FromResult(ResultadoGuardadoMovimiento.Guardado);
         }
 
         public Task<T> EjecutarConBloqueoAsync<T>(string numero, Func<Task<T>> operacion, CancellationToken ct) =>
+            operacion();
+
+        public Task<T> EjecutarConBloqueoAsync<T>(
+            string numeroOrigen,
+            string numeroDestino,
+            Func<Task<T>> operacion,
+            CancellationToken ct) =>
             operacion();
     }
 }

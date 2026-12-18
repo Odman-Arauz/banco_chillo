@@ -95,4 +95,46 @@ public sealed class CrearSocioTests
 
         resultado.Datos.Should().ContainSingle();
     }
+
+    [Fact]
+    public async Task VincularSocioUsuario_AsociaElUsuarioAlSocio()
+    {
+        var repositorio = new RepositorioSociosEnMemoria();
+        var socio = Socio.Crear(
+            "3000000061", "Socio Demo", "Prueba", new DateOnly(1990, 1, 15),
+            "socio.demo@bancochillo.test", null, null);
+        repositorio.AgregarDirecto(socio);
+        var usuarioId = Guid.NewGuid();
+        var handler = new VincularSocioUsuarioHandler(repositorio);
+
+        var resultado = await handler.Handle(
+            new VincularSocioUsuarioComando(socio.Id, usuarioId),
+            CancellationToken.None);
+
+        resultado.UsuarioId.Should().Be(usuarioId);
+        socio.UsuarioId.Should().Be(usuarioId);
+    }
+
+    [Fact]
+    public async Task VincularSocioUsuario_UsuarioYaAsignadoAOtroSocio_Conflicto()
+    {
+        var repositorio = new RepositorioSociosEnMemoria();
+        var usuarioId = Guid.NewGuid();
+        var socioUno = Socio.Crear(
+            "3000000061", "Socio Demo", "Uno", new DateOnly(1990, 1, 15),
+            "socio.uno@bancochillo.test", null, usuarioId);
+        var socioDos = Socio.Crear(
+            "3000000087", "Socio Demo", "Dos", new DateOnly(1990, 1, 15),
+            "socio.dos@bancochillo.test", null, null);
+        repositorio.AgregarDirecto(socioUno);
+        repositorio.AgregarDirecto(socioDos);
+        var handler = new VincularSocioUsuarioHandler(repositorio);
+
+        var accion = () => handler.Handle(
+            new VincularSocioUsuarioComando(socioDos.Id, usuarioId),
+            CancellationToken.None);
+
+        await accion.Should().ThrowAsync<ExcepcionConflicto>();
+        socioDos.UsuarioId.Should().BeNull();
+    }
 }

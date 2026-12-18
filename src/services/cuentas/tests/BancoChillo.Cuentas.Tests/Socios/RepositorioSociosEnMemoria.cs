@@ -99,6 +99,24 @@ public sealed class RepositorioCuentasEnMemoria : ICuentaRepositorio
         CancellationToken ct) =>
         Task.FromResult<Movimiento?>(null);
 
+    public Task<IReadOnlyList<Movimiento>> ListarMovimientosAsync(
+        Guid cuentaId,
+        DateTimeOffset? desde,
+        DateTimeOffset? hasta,
+        string? tipo,
+        int pagina,
+        int tamanio,
+        CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Movimiento>>([]);
+
+    public Task<int> ContarMovimientosAsync(
+        Guid cuentaId,
+        DateTimeOffset? desde,
+        DateTimeOffset? hasta,
+        string? tipo,
+        CancellationToken ct) =>
+        Task.FromResult(0);
+
     public Task<bool> TieneCuentasActivasAsync(Guid socioId, CancellationToken ct) =>
         Task.FromResult(TieneCuentaActiva);
 
@@ -116,5 +134,12 @@ public sealed class RepositorioCuentasEnMemoria : ICuentaRepositorio
         Task.FromResult(ResultadoGuardadoMovimiento.Guardado);
 
     public Task<T> EjecutarConBloqueoAsync<T>(string numero, Func<Task<T>> operacion, CancellationToken ct) =>
+        operacion();
+
+    public Task<T> EjecutarConBloqueoAsync<T>(
+        string numeroOrigen,
+        string numeroDestino,
+        Func<Task<T>> operacion,
+        CancellationToken ct) =>
         operacion();
 }

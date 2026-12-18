@@ -1,6 +1,7 @@
 using BancoChillo.BuildingBlocks.Application;
 using BancoChillo.BuildingBlocks.Security;
 using BancoChillo.Cuentas.Application.Cuentas;
+using BancoChillo.Cuentas.Application.Cuentas.Consultas;
 using BancoChillo.Cuentas.Application.Socios;
 using BancoChillo.Cuentas.Application.Socios.Comandos;
 using BancoChillo.Cuentas.Application.Socios.Consultas;
@@ -89,6 +90,61 @@ public sealed class SociosController(
         return Ok(await mediator.Send(new ObtenerSaldoConsulta(numero), ct));
     }
 
+    [HttpGet("mias")]
+    [Authorize(Roles = RolesBancarios.Socio)]
+    public async Task<ActionResult<IReadOnlyList<CuentaDto>>> ListarMisCuentas(CancellationToken ct)
+    {
+        if (!Guid.TryParse(User.FindFirst("sub")?.Value, out var usuarioId))
+        {
+            return Forbid();
+        }
+
+        var socio = await socios.ObtenerPorUsuarioIdAsync(usuarioId, ct);
+        if (socio is null)
+        {
+            return Ok(Array.Empty<CuentaDto>());
+        }
+
+        return Ok(await mediator.Send(new ListarCuentasDeSocioConsulta(socio.Id), ct));
+    }
+
+    [HttpGet("{numero}/movimientos")]
+    [ProducesResponseType(typeof(ResultadoPaginadoMovimientos), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ResultadoPaginadoMovimientos>> ListarMovimientos(
+        string numero,
+        [FromQuery] DateTimeOffset? desde,
+        [FromQuery] DateTimeOffset? hasta,
+        [FromQuery] string? tipo,
+        [FromQuery] int pagina = 1,
+        [FromQuery] int tamanio = 20,
+        CancellationToken ct = default)
+    {
+        var cuenta = await cuentas.ObtenerPorNumeroAsync(numero, ct)
+                     ?? throw new ExcepcionNoEncontrado("Cuenta", numero);
+        if (!await PuedeConsultarAsync(cuenta.SocioId, ct))
+        {
+            return Forbid();
+        }
+
+        return Ok(await mediator.Send(
+            new ConsultarMovimientosCuentaConsulta(
+                cuenta.Id, desde, hasta, tipo?.ToUpperInvariant(), pagina, tamanio),
+            ct));
+    }
+
+    [HttpPut("socios/{id:guid}/usuario")]
+    [Authorize(Roles = RolesBancarios.Administracion)]
+    [ProducesResponseType(typeof(SocioDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<SocioDto>> VincularUsuario(
+        Guid id,
+        VincularSocioUsuarioRequest request,
+        CancellationToken ct) =>
+        Ok(await mediator.Send(new VincularSocioUsuarioComando(id, request.UsuarioId), ct));
+
     private async Task<bool> PuedeConsultarAsync(Guid socioId, CancellationToken ct)
     {
         if (User.IsInRole(RolesBancarios.Admin) ||
@@ -114,3 +170,5 @@ public sealed record ActualizarSocioRequest(
     DateOnly FechaNacimiento,
     string Correo,
     string? Telefono);
+
+public sealed record VincularSocioUsuarioRequest(Guid UsuarioId);

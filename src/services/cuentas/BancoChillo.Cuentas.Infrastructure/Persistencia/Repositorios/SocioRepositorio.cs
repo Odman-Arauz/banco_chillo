@@ -1,5 +1,6 @@
 using BancoChillo.Cuentas.Domain.Socios;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace BancoChillo.Cuentas.Infrastructure.Persistencia.Repositorios;
 
@@ -31,7 +32,24 @@ public sealed class SocioRepositorio(CuentasDbContext db) : ISocioRepositorio
 
     public void Agregar(Socio socio) => db.Socios.Add(socio);
 
-    public Task GuardarCambiosAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+    public async Task GuardarCambiosAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException excepcion) when (
+            excepcion.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: "ux_socios_usuario_id" or "socios_usuario_id_key",
+            })
+        {
+            db.ChangeTracker.Clear();
+            throw new BancoChillo.BuildingBlocks.Application.ExcepcionConflicto(
+                "El usuario ya está vinculado a otro socio.");
+        }
+    }
 
     private IQueryable<Socio> Filtrar(string? busqueda)
     {

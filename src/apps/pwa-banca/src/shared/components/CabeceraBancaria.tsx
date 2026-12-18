@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { apiFetch } from '../../core/api';
 import { EstadoGateway, verificarGateway } from '../../core/salud';
 import { useSesionStore } from '../../core/sesion';
 import { Colors } from '../design-tokens/colors';
 
-export type RutaCabecera = 'Login' | 'Socio' | 'Cajero' | 'Admin';
+export type RutaCabecera = 'Login' | 'Socio' | 'Cajero' | 'Admin' | 'ActivarMfa';
 
 interface CabeceraBancariaProps {
   tituloSeccion?: string;
@@ -20,8 +21,21 @@ const TEXTO_ESTADO: Record<EstadoGateway, string> = {
 export function CabeceraBancaria({ tituloSeccion, alNavegar }: CabeceraBancariaProps) {
   const [estadoGateway, setEstadoGateway] = useState<EstadoGateway>('verificando');
   const token = useSesionStore((s) => s.token);
+  const refreshToken = useSesionStore((s) => s.refreshToken);
   const roles = useSesionStore((s) => s.roles);
   const cerrarSesion = useSesionStore((s) => s.cerrarSesion);
+
+  const manejarCerrarSesion = async () => {
+    if (refreshToken) {
+      await apiFetch<void>('/auth/cerrar-sesion', {
+        method: 'POST',
+        body: JSON.stringify({ refreshToken }),
+        omitirRenovacion: true,
+      }).catch(() => undefined);
+    }
+    cerrarSesion();
+    alNavegar?.('Login');
+  };
 
   useEffect(() => {
     let activo = true;
@@ -84,15 +98,18 @@ export function CabeceraBancaria({ tituloSeccion, alNavegar }: CabeceraBancariaP
                   accessibilityRole="button">
                   <Text style={styles.enlaceTexto}>Admin</Text>
                 </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.enlaceBtn}
+                  onPress={() => alNavegar('ActivarMfa')}
+                  accessibilityRole="button">
+                  <Text style={styles.enlaceTexto}>MFA</Text>
+                </TouchableOpacity>
               </>
             ) : null}
 
             <TouchableOpacity
               style={styles.salirBtn}
-              onPress={() => {
-                cerrarSesion();
-                alNavegar?.('Login');
-              }}
+              onPress={manejarCerrarSesion}
               accessibilityRole="button"
               testID="boton-cerrar-sesion">
               <Text style={styles.salirTexto}>Cerrar sesión</Text>

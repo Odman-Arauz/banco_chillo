@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -8,13 +8,23 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { apiFetch } from '../../core/api';
+import { apiFetch, ErrorApi } from '../../core/api';
 import { leerRoles, ROLES_BANCARIOS, rutaInicialPorRoles, useSesionStore } from '../../core/sesion';
 import { CabeceraBancaria, RutaCabecera } from '../../shared/components/CabeceraBancaria';
 import { Colors } from '../../shared/design-tokens/colors';
 
 interface LoginScreenProps {
   alNavegar?: (ruta: RutaCabecera) => void;
+  alRequerirMfa?: (tokenDesafio: string) => void;
+}
+
+interface RespuestaIniciarSesion {
+  requiereMfa: boolean;
+  accessToken: string | null;
+  expiraEn: string | null;
+  refreshToken: string | null;
+  tokenDesafio: string | null;
+  roles: string[];
 }
 
 interface RespuestaTokenDesarrollo {
@@ -31,41 +41,112 @@ const OPCIONES_ROL = [
   { rol: ROLES_BANCARIOS.SuperAdmin, etiqueta: 'Super Administrador' },
 ] as const;
 
-export function LoginScreen({ alNavegar }: LoginScreenProps) {
+export function LoginScreen({ alNavegar, alRequerirMfa }: LoginScreenProps) {
   const [identificacion, setIdentificacion] = useState('');
   const [clave, setClave] = useState('');
   const [rolSeleccionado, setRolSeleccionado] = useState<string>(ROLES_BANCARIOS.Socio);
   const [cargando, setCargando] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [cargandoDev, setCargandoDev] = useState(false);
+  const [errorIdentificacion, setErrorIdentificacion] = useState<string | null>(null);
+  const [errorClave, setErrorClave] = useState<string | null>(null);
+  const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+
+  const inputIdentificacionRef = useRef<TextInput>(null);
+  const inputClaveRef = useRef<TextInput>(null);
 
   const iniciarSesion = useSesionStore((s) => s.iniciarSesion);
+  const mostrarModoDesarrollo = typeof __DEV__ !== 'undefined' && __DEV__;
 
-  const manejarLoginVisual = () => {
-    setError(null);
-    setAviso(
-      'El acceso con credenciales reales (POST /api/v1/auth/login) se activará en la Semana 6. Usa el selector "Entrar como (desarrollo)".'
-    );
+  const manejarLoginReal = async () => {
+    setErrorIdentificacion(null);
+    setErrorClave(null);
+    setErrorGeneral(null);
+
+    const idLimpia = identificacion.trim();
+    if (!/^\d{10}$/.test(idLimpia)) {
+      setErrorIdentificacion('Ingresa una identificación válida de 10 dígitos.');
+      inputIdentificacionRef.current?.focus();
+      return;
+    }
+
+    if (!clave) {
+      setErrorClave('Ingresa tu clave.');
+      inputClaveRef.current?.focus();
+      return;
+    }
+
+    setCargando(true);
+    try {
+      const respuesta = await apiFetch<RespuestaIniciarSesion>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ identificacion: idLimpia, clave }),
+        omitirRenovacion: true,
+      });
+
+      if (respuesta.requiereMfa && respuesta.tokenDesafio) {
+        alRequerirMfa?.(respuesta.tokenDesafio);
+        return;
+      }
+
+      if (!respuesta.accessToken) {
+        setErrorGeneral('No se recibió un token de acceso válido.');
+        return;
+      }
+
+      iniciarSesion(respuesta.accessToken, respuesta.refreshToken);
+      const roles = leerRoles(respuesta.accessToken);
+      alNavegar?.(rutaInicialPorRoles(roles));
+    } catch (err) {
+      if (err instanceof ErrorApi) {
+        if (err.estado === 401) {
+          setErrorGeneral('Identificación o clave incorrectas');
+        } else if (err.estado === 422) {
+          setErrorGeneral(err.mensaje);
+        } else if (err.estado === 429) {
+          setErrorGeneral('Demasiados intentos. Espera un minuto');
+        } else {
+          const errId = err.errores?.Identificacion?.[0] ?? err.errores?.identificacion?.[0];
+          const errClaveResp = err.errores?.Clave?.[0] ?? err.errores?.clave?.[0];
+          if (errId) {
+            setErrorIdentificacion(errId);
+            inputIdentificacionRef.current?.focus();
+          }
+          if (errClaveResp) {
+            setErrorClave(errClaveResp);
+            if (!errId) inputClaveRef.current?.focus();
+          }
+          if (!errId && !errClaveResp) {
+            setErrorGeneral(err.mensaje);
+          }
+        }
+      } else {
+        setErrorGeneral('No se pudo conectar con el servicio de autenticación.');
+      }
+    } finally {
+      setCargando(false);
+    }
   };
 
   const manejarLoginDesarrollo = async () => {
-    setError(null);
-    setAviso(null);
-    setCargando(true);
+    setErrorGeneral(null);
+    setErrorIdentificacion(null);
+    setErrorClave(null);
+    setCargandoDev(true);
     try {
       const respuesta = await apiFetch<RespuestaTokenDesarrollo>(
         `/auth/token-desarrollo?rol=${encodeURIComponent(rolSeleccionado)}`,
-        { method: 'POST' }
+        { method: 'POST', omitirRenovacion: true }
       );
       iniciarSesion(respuesta.accessToken);
       const roles = leerRoles(respuesta.accessToken);
       const destino = rutaInicialPorRoles(roles);
       alNavegar?.(destino);
     } catch (err) {
-      const mensaje = err instanceof Error ? err.message : 'No se pudo obtener el token de desarrollo.';
-      setError(mensaje);
+      const mensaje =
+        err instanceof Error ? err.message : 'No se pudo obtener el token de desarrollo.';
+      setErrorGeneral(mensaje);
     } finally {
-      setCargando(false);
+      setCargandoDev(false);
     }
   };
 
@@ -78,86 +159,134 @@ export function LoginScreen({ alNavegar }: LoginScreenProps) {
             Acceso Seguro — Banco Chillo
           </Text>
           <Text style={styles.subtitulo}>
-            Ingresa tus credenciales o utiliza el acceso de desarrollo para probar los roles.
+            Ingresa tu identificación de 10 dígitos y tu clave para acceder a la banca digital.
           </Text>
 
           <View style={styles.grupoCampo}>
-            <Text style={styles.etiqueta}>Identificación</Text>
+            <Text style={styles.etiqueta} nativeID="label-identificacion">
+              Identificación (10 dígitos)
+            </Text>
             <TextInput
-              style={styles.input}
+              ref={inputIdentificacionRef}
+              style={[styles.input, errorIdentificacion && styles.inputError]}
               value={identificacion}
-              onChangeText={setIdentificacion}
-              placeholder="Ej. 1710034065"
+              onChangeText={(texto) => {
+                setIdentificacion(texto.replace(/\D/g, '').slice(0, 10));
+                if (errorIdentificacion) setErrorIdentificacion(null);
+              }}
+              placeholder="Ej. 3000000046"
               placeholderTextColor={Colors.text.muted}
+              keyboardType="numeric"
+              maxLength={10}
               accessibilityLabel="Identificación"
+              accessibilityLabelledBy="label-identificacion"
+              returnKeyType="next"
+              onSubmitEditing={() => inputClaveRef.current?.focus()}
+              testID="input-identificacion"
             />
+            {errorIdentificacion ? (
+              <Text
+                style={styles.textoErrorCampo}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                testID="error-identificacion">
+                {errorIdentificacion}
+              </Text>
+            ) : null}
           </View>
 
           <View style={styles.grupoCampo}>
-            <Text style={styles.etiqueta}>Clave</Text>
+            <Text style={styles.etiqueta} nativeID="label-clave">
+              Clave
+            </Text>
             <TextInput
-              style={styles.input}
+              ref={inputClaveRef}
+              style={[styles.input, errorClave && styles.inputError]}
               value={clave}
-              onChangeText={setClave}
+              onChangeText={(texto) => {
+                setClave(texto);
+                if (errorClave) setErrorClave(null);
+              }}
               placeholder="••••••••"
               placeholderTextColor={Colors.text.muted}
               secureTextEntry
               accessibilityLabel="Clave"
+              accessibilityLabelledBy="label-clave"
+              returnKeyType="done"
+              onSubmitEditing={manejarLoginReal}
+              testID="input-clave"
             />
+            {errorClave ? (
+              <Text
+                style={styles.textoErrorCampo}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                testID="error-clave">
+                {errorClave}
+              </Text>
+            ) : null}
           </View>
 
-          <TouchableOpacity
-            style={styles.botonSecundario}
-            onPress={manejarLoginVisual}
-            accessibilityRole="button">
-            <Text style={styles.textoSecundario}>Iniciar sesión</Text>
-          </TouchableOpacity>
-
-          {aviso ? (
-            <View style={styles.cajaAviso}>
-              <Text style={styles.textoAviso}>{aviso}</Text>
-            </View>
-          ) : null}
-
-          <View style={styles.divisor} />
-
-          <Text style={styles.tituloSeccion}>Entrar como (desarrollo)</Text>
-          <View style={styles.listaRoles}>
-            {OPCIONES_ROL.map((opcion) => {
-              const activo = rolSeleccionado === opcion.rol;
-              return (
-                <TouchableOpacity
-                  key={opcion.rol}
-                  style={[styles.opcionRol, activo && styles.opcionRolActiva]}
-                  onPress={() => setRolSeleccionado(opcion.rol)}
-                  accessibilityRole="button"
-                  testID={`rol-${opcion.rol}`}>
-                  <Text style={[styles.textoRol, activo && styles.textoRolActivo]}>
-                    {opcion.etiqueta} ({opcion.rol})
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          {error ? (
-            <View style={styles.cajaError} testID="error-login">
-              <Text style={styles.textoError}>{error}</Text>
+          {errorGeneral ? (
+            <View
+              style={styles.cajaError}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              testID="error-login">
+              <Text style={styles.textoError}>{errorGeneral}</Text>
             </View>
           ) : null}
 
           <TouchableOpacity
             style={[styles.botonPrimario, cargando && styles.botonDeshabilitado]}
-            onPress={manejarLoginDesarrollo}
+            onPress={manejarLoginReal}
             disabled={cargando}
             accessibilityRole="button"
-            testID="boton-entrar-desarrollo">
+            testID="boton-iniciar-sesion">
             {cargando ? (
               <ActivityIndicator color={Colors.text.inverse} />
             ) : (
-              <Text style={styles.textoPrimario}>Ingresar como {rolSeleccionado}</Text>
+              <Text style={styles.textoPrimario}>Iniciar sesión</Text>
             )}
           </TouchableOpacity>
+
+          {mostrarModoDesarrollo ? (
+            <>
+              <View style={styles.divisor} />
+
+              <Text style={styles.tituloSeccion}>Entrar como (desarrollo)</Text>
+              <View style={styles.listaRoles}>
+                {OPCIONES_ROL.map((opcion) => {
+                  const activo = rolSeleccionado === opcion.rol;
+                  return (
+                    <TouchableOpacity
+                      key={opcion.rol}
+                      style={[styles.opcionRol, activo && styles.opcionRolActiva]}
+                      onPress={() => setRolSeleccionado(opcion.rol)}
+                      accessibilityRole="button"
+                      testID={`rol-${opcion.rol}`}>
+                      <Text style={[styles.textoRol, activo && styles.textoRolActivo]}>
+                        {opcion.etiqueta} ({opcion.rol})
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <TouchableOpacity
+                style={[styles.botonSecundario, cargandoDev && styles.botonDeshabilitado]}
+                onPress={manejarLoginDesarrollo}
+                disabled={cargandoDev}
+                accessibilityRole="button"
+                testID="boton-entrar-desarrollo">
+                {cargandoDev ? (
+                  <ActivityIndicator color={Colors.secondary[500]} />
+                ) : (
+                  <Text style={styles.textoSecundario}>Ingresar como {rolSeleccionado}</Text>
+                )}
+              </TouchableOpacity>
+            </>
+          ) : null}
         </View>
       </ScrollView>
     </View>
@@ -213,6 +342,16 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Colors.text.primary,
     backgroundColor: Colors.surface,
+  },
+  inputError: {
+    borderWidth: 1.5,
+    borderColor: Colors.danger,
+    backgroundColor: '#FEF2F2',
+  },
+  textoErrorCampo: {
+    fontSize: 12,
+    color: Colors.danger,
+    fontWeight: '600',
   },
   botonPrimario: {
     minHeight: 44,
@@ -281,17 +420,6 @@ const styles = StyleSheet.create({
   textoRolActivo: {
     color: Colors.primary[500],
     fontWeight: '700',
-  },
-  cajaAviso: {
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: '#FFFBEB',
-    borderWidth: 1,
-    borderColor: Colors.accent[500],
-  },
-  textoAviso: {
-    fontSize: 13,
-    color: Colors.primary[900],
   },
   cajaError: {
     padding: 12,

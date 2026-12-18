@@ -6,7 +6,9 @@ import {
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AdminDashboardScreen } from '../features/admin-portal/AdminDashboardScreen';
+import { ActivarMfaScreen } from '../features/auth/ActivarMfaScreen';
 import { LoginScreen } from '../features/auth/LoginScreen';
+import { VerificarMfaScreen } from '../features/auth/VerificarMfaScreen';
 import { PosicionConsolidadaScreen } from '../features/banca-personal/PosicionConsolidadaScreen';
 import { AperturaCajaScreen } from '../features/cajero-ventanilla/AperturaCajaScreen';
 import { RutaCabecera } from '../shared/components/CabeceraBancaria';
@@ -16,6 +18,8 @@ import { ROLES_BANCARIOS, rutaInicialPorRoles, useSesionStore } from './sesion';
 
 export type RutasApp = {
   Login: undefined;
+  VerificarMfa: { tokenDesafio: string };
+  ActivarMfa: undefined;
   Socio: undefined;
   Cajero: undefined;
   Admin: undefined;
@@ -33,6 +37,8 @@ export const configuracionLinking: LinkingOptions<RutasApp> = {
   config: {
     screens: {
       Login: 'login',
+      VerificarMfa: 'mfa/verificar',
+      ActivarMfa: 'mfa/activar',
       Socio: 'socio',
       Cajero: 'cajero',
       Admin: 'admin',
@@ -62,6 +68,12 @@ export function NavegadorPrincipal() {
     navegarARuta('Login');
   }, []);
 
+  const irAVerificarMfa = useCallback((tokenDesafio: string) => {
+    if (navigationRef.isReady()) {
+      navigationRef.navigate('VerificarMfa', { tokenDesafio });
+    }
+  }, []);
+
   const manejarContenedorListo = useCallback(() => {
     if (rutaPendiente) {
       const destino = rutaPendiente;
@@ -84,7 +96,28 @@ export function NavegadorPrincipal() {
       onReady={manejarContenedorListo}>
       <Stack.Navigator initialRouteName={rutaInicial} screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Login">
-          {() => <LoginScreen alNavegar={navegarARuta} />}
+          {() => <LoginScreen alNavegar={navegarARuta} alRequerirMfa={irAVerificarMfa} />}
+        </Stack.Screen>
+
+        <Stack.Screen name="VerificarMfa">
+          {({ route }) => (
+            <VerificarMfaScreen
+              tokenDesafio={route.params?.tokenDesafio}
+              alNavegar={navegarARuta}
+              alVolverLogin={redirigirALogin}
+            />
+          )}
+        </Stack.Screen>
+
+        <Stack.Screen name="ActivarMfa">
+          {() => (
+            <GuardRol
+              rolesPermitidos={Object.values(ROLES_BANCARIOS)}
+              alRedirigirLogin={redirigirALogin}
+              alIrAMiPanel={navegarARuta}>
+              <ActivarMfaScreen alNavegar={navegarARuta} />
+            </GuardRol>
+          )}
         </Stack.Screen>
 
         <Stack.Screen name="Socio">
